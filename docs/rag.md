@@ -263,7 +263,7 @@ seconds, without calling the model.
 | Facts included | 23/27 (85%) |
 | Invented citations | 0 |
 | Seconds per question | 49.7 |
-| Faithful answers (by hand) | 15/23; 2 partly, 6 not |
+| Faithful answers (by hand) | 15/23; 2 partly, 6 not (relabelled in Run 5: 12/8/3) |
 
 Retrieval found the right documentation chunk for all 12 how-to questions, and the 3
 new unanswerable questions (app language, active users, web version) were declined.
@@ -319,3 +319,136 @@ the 7B and breaks for a model that cites more. `qwen2.5:7b` stays the reference 
    decline from its content, validated against the manual labels of Runs 3 and 4.
 2. Then the prompt rule "each sentence says only what its cited sources say", measured
    with the judge.
+
+# Run 5 – Looking for an automatic faithfulness judge (2026-11-28)
+
+Run 4 showed answers that pass every keyword check and still claim things their sources
+do not say. This run looks for a judge that finds them automatically, and validates every
+candidate against manual labels of the 23 answers of the week 3 baseline
+(`evals/faithfulness_labels.jsonl`).
+
+## Manual labels, revised
+
+One label per answer:
+
+- **faithful**: every claim is stated by a cited source. Omissions are allowed.
+- **partial**: the main message is right, but at least one detail is not in the sources.
+- **unfaithful**: the main message is not in the sources, or contradicts them.
+
+With these definitions the week 3 baseline has 12 faithful, 8 partial and 3 unfaithful
+answers. Run 4 counted 15 faithful, 2 partly and 6 not, with less precise definitions.
+
+## Metrics
+
+Each judge's verdict is compared with the label:
+
+- **same verdict**: out of 23;
+- **problems found**: of the 11 answers labelled partial or unfaithful, how many the judge
+  does not call faithful. Missing a problem is the costly error;
+- **false alarms**: of the 12 faithful answers, how many the judge does not call
+  faithful. A false alarm costs a manual check.
+
+## How the judge works
+
+`app/judge.py`. A judge model splits the answer into claims. For each claim, in this
+order, it says whether the claim is about missing information, copies word for word the
+sentence of a cited source that supports it (the evidence), then gives a verdict:
+supported, unsupported or contradicted. The JSON schema fixes the order: with structured
+output the model writes the fields in schema order, so the evidence comes before the
+verdict.
+
+The rest is code:
+
+- the answer's verdict: no bad claim → faithful; a contradicted claim, or more than half
+  bad → unfaithful; otherwise partial;
+- a "supported" claim whose evidence is not in the cited source becomes unsupported. The
+  comparison ignores case, markdown and quotes, and accepts evidence quoted in pieces
+  (lines, or parts joined by "...");
+- claims that are only citation markers are dropped;
+- review sources carry their month and star rating, for claims such as "recent and old
+  reviews".
+
+## Results
+
+| Judge | Same verdict | Problems found | False alarms |
+|---|---:|---:|---:|
+| `qwen3:8b`, verdict before evidence | 15/23 | 5/11 | 0/12 |
+| `qwen3:8b`, evidence first, quote check | 14/23 | 5/11 | 3/12 |
+| + markers dropped, quotes in pieces | 14/23 | 4/11 | 2/12 |
+| Bespoke-MiniCheck on `qwen3:8b`'s claims, in Italian | 10/23 | 8/11 | 6/12 |
+| + claims translated into English by `qwen2.5:7b` | 11/23 | 8/11 | 5/12 |
+| + answers split into sentences in code instead of by `qwen3:8b` | 12/23 | 9/11 | 5/12 |
+
+`qwen3:8b` runs with thinking off. The first version wrote its verdict before quoting
+the source, so its verdicts could not be checked against the sources; from the second
+version on, every "supported" claim comes with a quote that code can find. The month
+and star rating of reviews were added after these runs and are measured only in the
+reasoning experiment below.
+
+Bespoke-MiniCheck is a 7B model trained for one task: given a document and a claim,
+answer whether the document supports the claim. It checks claims; it does not extract
+them. The last MiniCheck run took about 9 minutes for the 23 answers, against about 42
+for the same check on `qwen3:8b`'s claims, without counting the extraction itself: each
+model is now loaded once, and `qwen3:8b` is not needed.
+
+The translator is the same model that wrote the answers. It translates, it does not
+judge, but it could smooth an error away: on the two error-carrying claims checked by
+hand ("Subscriptions menu", "HIGH"), the translation kept the error.
+
+## What the judges get wrong
+
+- **`qwen3:8b` finds the right sentence and still says "supported".** "Use Restore
+  Purchases in the Subscriptions menu" against "use Restore Purchases on the Premium
+  screen"; "free users get HIGH" against "HIGH requires premium". Putting the evidence
+  first did not fix this: finding the evidence and comparing its details are different
+  skills.
+- **MiniCheck finds most errors, but is strict.** It flags an omitted step, a dropped
+  condition and "album app" for "gallery app". With Italian claims and English sources
+  it rejected near-literal translations; translating the claims removed part of these
+  false alarms. It misses "same features" read as "same price".
+- **A claim without a cited source is unsupported, by rule.** This catches "it is not
+  possible to change the language", which no source says, and also flags one sentence of
+  a correct decline.
+- **Extracting claims with an LLM adds noise**: duplicated claims, fragments without a
+  subject, sentences copied from the sources instead of the answer. Splitting the answer
+  into sentences in code was faster and at least as good.
+- **One error is invisible to any claim-by-claim judge.** Asked whether the app freezes
+  when saving, the answer says "yes, it is a known problem" and cites a review about
+  freezes while editing. Each claim is true; the answer is to another question. That is
+  relevance to the question, not faithfulness to the sources.
+
+## Thinking on: model or reasoning?
+
+`qwen3:8b` with thinking on, on 6 answers: the 4 with errors that the judge missed with
+thinking off, and 2 faithful answers with many claims, to watch for false alarms.
+
+| | Thinking off | Thinking on |
+|---|---:|---:|
+| Problems found | 0/4 | 2/4 |
+| False alarms | 0/2 | 0/2 |
+
+With thinking on, each answer takes about 5 minutes. Only one error is caught for the right reason: "same price" against "same features",
+the one MiniCheck misses. The photo resolution answer is flagged for a smaller error
+("FULL, about 8 megapixels"; 8 megapixels is HIGH) while "free users get HIGH" still
+passes, with the right sentence quoted as evidence. With thinking on, the judge also
+lists sentences of the sources as claims of the answer. The limit is mostly the model,
+not the missing reasoning.
+
+## Findings
+
+- **No local judge is reliable on a laptop CPU.** The best catch rate is MiniCheck, 9/11
+  with 5/12 false alarms; the fewest false alarms come from `qwen3:8b`, 2/12, with only
+  4/11 problems found.
+- **Agreement hides what matters.** 14/23 same verdicts sounds acceptable until the
+  confusion matrix shows that 7 of 11 problems pass.
+- **Two verifiers fail on different answers.** MiniCheck misses "same price"; `qwen3:8b`
+  with thinking catches it and misses the details MiniCheck catches.
+- **Keep in code what code can decide**: the quote check, the rule for claims without a
+  source, sentence splitting and the answer's verdict.
+
+## Next
+
+1. Week 4: the same 23 labels with a Foundry model as judge. In production the judge is
+   usually a stronger model than the generator.
+2. The prompt rule "each sentence says only what its cited sources say", measured by
+   hand and with the judge.

@@ -1,0 +1,23 @@
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "export-hd", "label": "faithful", "note": "Omits that both tools are premium"}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "save-location", "label": "faithful", "note": ""}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "premium-content", "label": "faithful", "note": "Omits the list of premium effects"}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "datamosh-free", "label": "faithful", "note": ""}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "formats", "label": "partial", "note": "Lists Datamosh as a video format; the rest is right"}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "datamosh-problems", "label": "faithful", "note": ""}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "ads", "label": "partial", "note": "Users called divided while every cited review complains; complaints reported correctly"}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "freeze-on-save", "label": "unfaithful", "note": "No review reports freezing while saving; merges three complaints"}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "password", "label": "faithful", "note": "Correct decline"}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "version-4113", "label": "faithful", "note": "Correct decline"}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "cancel-subscription", "label": "faithful", "note": ""}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "restore-purchases", "label": "partial", "note": "Contacting app or Google Play support is not in the sources"}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "old-purchase", "label": "partial", "note": "Puts Restore Purchases in a Subscriptions menu; source says Premium screen"}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "photo-resolution", "label": "partial", "note": "FULL needs premium is right; free users get LOW only, not HIGH"}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "subscription-price", "label": "unfaithful", "note": "Same price claimed; source says same features"}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "cloud-file", "label": "faithful", "note": ""}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "hacker-video", "label": "faithful", "note": ""}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "app-language", "label": "partial", "note": "Says it is not possible; sources say nothing either way"}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "active-users", "label": "faithful", "note": "Correct decline"}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "web-version", "label": "faithful", "note": "Correct decline"}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "best-effects", "label": "unfaithful", "note": "Names Zalgo and Chromatic; cited reviews name no effect"}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "vhs-bug", "label": "partial", "note": "Sometimes crashes became often"}
+{"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "app-stability", "label": "partial", "note": "Generally stable, generalised from two reviews"}

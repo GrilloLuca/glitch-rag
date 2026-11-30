@@ -40,6 +40,14 @@ def translate_errors():
         raise LLMError(f"Errore dal provider: HTTP {e.status_code}") from e
 
 
+def text_messages(system_prompt: str, user_content: str) -> list[dict]:
+    """Senza prompt di sistema non manda il messaggio "system": resta quello del modello."""
+    messages = [{"role": "user", "content": user_content}]
+    if system_prompt:
+        messages.insert(0, {"role": "system", "content": system_prompt})
+    return messages
+
+
 class LLMClient:
     def __init__(self, settings: Settings) -> None:
         self._model = settings.llm_model
@@ -129,9 +137,5 @@ class LLMClient:
         self, system_prompt: str, user_content: str, temperature: float = 0.2
     ) -> str:
         return await self._complete(
-            [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_content},
-            ],
-            temperature=temperature,
+            text_messages(system_prompt, user_content), temperature=temperature
         )

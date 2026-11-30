@@ -23,8 +23,20 @@ class Settings(BaseSettings):
     index_dir: Path = Path("data/index")
     docs_index_dir: Path = Path("data/index_docs")
     llm_reasoning_effort: str | None = None
+    judge_model: str | None = None
+    judge_reasoning_effort: str | None = None
 
 
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+def judge_settings(settings: Settings) -> Settings:
+    if settings.judge_model is None:
+        return settings
+    return settings.model_copy(
+        update={
+            "llm_model": settings.judge_model,
+            "llm_reasoning_effort": settings.judge_reasoning_effort,
+        }
+    )

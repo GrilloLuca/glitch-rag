@@ -97,13 +97,16 @@ weight. Semantic search is the default; measure both on your data.
 | Unanswerable questions correctly declined | 5/5 |
 | Expected facts included | 23/27 (85%) |
 | Fabricated citation ids | 0 |
-| Faithful answers (checked by hand) | 15/23 |
+| Faithful answers (checked by hand) | 12/23; 8 partly, 3 not |
 | Seconds per question (7B on a laptop CPU) | ~50 |
 
 Retrieval is solved on this question set; generation is not. Every citation points to a
 retrieved source, yet some answers claim things those sources do not say, such as effect
-names that no cited review mentions. Keyword checks cannot see this, so faithfulness is
-still judged by hand; an LLM judge is next.
+names that no cited review mentions. Keyword checks cannot see this. Automatic judges
+(`qwen3:8b` as LLM judge, Bespoke-MiniCheck as claim verifier) were validated against the
+manual labels: the best one finds 9 of 11 flawed answers but also flags 5 of 12 correct
+ones, so faithfulness is still checked by hand
+([details](docs/rag.md#run-5--looking-for-an-automatic-faithfulness-judge-2026-11-28)).
 
 ## API
 
@@ -244,6 +247,23 @@ After editing the expected facts, re-score a saved run without calling the model
 Keep alternatives out of the question's own words, and prefer stems and
 language-independent terms (numbers, formats, names).
 
+To check faithfulness, label the answers of a run by hand (`faithful`, `partial`,
+`unfaithful`) in a JSONL file like
+[`evals/faithfulness_labels.jsonl`](evals/faithfulness_labels.jsonl), then measure a
+judge against your labels:
+
+```bash
+# LLM judge: the model set in JUDGE_MODEL (default: LLM_MODEL)
+uv run python -m scripts.judge_run data/runs/rag_run1_<model>.jsonl --labels evals/faithfulness_labels.jsonl
+# Claim verifier: answers split into sentences, translated into English, checked by MiniCheck
+uv run python -m scripts.minicheck_run data/runs/rag_run1_<model>.jsonl --labels evals/faithfulness_labels.jsonl --translate-with qwen2.5:7b
+```
+
+Both print, per answer, the claims judged unsupported, then how often the judge agrees
+with you, how many flawed answers it finds and how many correct ones it flags.
+`judge_run` also takes `--only <id> ...` to judge a few answers, and `--tag` to keep runs
+with different settings apart.
+
 ## Project structure
 
 ```
@@ -254,12 +274,14 @@ app/
   analysis.py        structured review analysis
   rag.py             retrieval-augmented answers and citation checks
   rag_eval.py        scoring of RAG answers against expected docs and facts
+  judge.py           faithfulness judge, claim verification and checks in code
   chunking.py        heading-aware chunking of the documentation
   search.py          keyword, semantic and hybrid search
   vector_index.py    normalisation and top-k by cosine similarity
+  index_meta.py      embedding model and size recorded with each index, checked on load
   reviews_source.py  reading Play Console exports
 knowledge/           documentation used as a second source (FAQ, features)
-evals/               RAG evaluation questions with expected docs and facts
+evals/               RAG evaluation questions and manual faithfulness labels
 scripts/             indexing, search, analysis and evaluation
 tests/               pytest suite with a fake model
 docs/                evaluation logs from the example app
@@ -283,6 +305,6 @@ environment variables, and the API never returns the key.
 - [ ] Topic labels in configuration
 - [x] Automated end-to-end evaluation of retrieval, citations and expected facts
 - [x] Larger question set (23 questions) and index metadata checks
-- [ ] LLM-as-a-judge faithfulness
+- [x] LLM-as-a-judge faithfulness, validated against manual labels (local judges fall short; to repeat with a Foundry model)
 - [ ] Deployment on Azure ([plan](docs/azure-plan.md)): Foundry models, Azure AI Search, Container Apps with Managed Identity, Key Vault, monitoring and CI/CD
 - [ ] Agent with tools exposed over MCP (e.g. bug reports per feature), multi-agent orchestration and A2A
