@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     embedding_batch_size: int = Field(default=32, gt=0)
     index_dir: Path = Path("data/index")
     docs_index_dir: Path = Path("data/index_docs")
+    qdrant_url: str = "http://localhost:6333"
     llm_reasoning_effort: str | None = None
     judge_model: str | None = None
     judge_reasoning_effort: str | None = None
