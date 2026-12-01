@@ -9,7 +9,7 @@ from app.config import get_settings
 from app.llm import LLMClient, LLMError
 from app.rag import AskRequest, answer_question
 from app.rag_eval import RagQuestion, score_answer, summarize
-from app.search import ReviewSearch
+from app.search import NumpyIndex
 
 RUNS_DIR = Path("data/runs")
 
@@ -28,9 +28,9 @@ async def main(questions_file: Path, run_name: str, mode: str, force: bool) -> N
         sys.exit(f"{dst} esiste già: scegli un altro nome o usa --force.")
 
     questions = load_questions(questions_file)
-    search = ReviewSearch.load(settings.index_dir, settings.embedding_model)
+    search = NumpyIndex.load(settings.index_dir, settings.embedding_model)
     try:
-        docs = ReviewSearch.load(
+        docs = NumpyIndex.load(
             settings.docs_index_dir, settings.embedding_model, records="chunks.jsonl"
         )
     except FileNotFoundError:

@@ -1,6 +1,7 @@
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -17,23 +18,29 @@ from app.llm import (
     LLMUnavailableError,
 )
 from app.rag import AskRequest, AskResponse, answer_question
-from app.search import ReviewSearch
+from app.search import NumpyIndex, SearchIndex
+
+
+def load_index(
+    index_dir: Path, embedding_model: str, records: str = "reviews.jsonl"
+) -> SearchIndex | None:
+    """Indice assente: None, e /ask risponde 503. Indice incoerente: errore all'avvio."""
+    try:
+        return NumpyIndex.load(index_dir, embedding_model, records=records)
+    except FileNotFoundError:
+        return None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
+    # Prima gli indici: se uno non corrisponde al modello di embedding, l'avvio si ferma
+    # qui (IndexMismatchError), prima di aprire connessioni.
+    app.state.search = load_index(settings.index_dir, settings.embedding_model)
+    app.state.docs_search = load_index(
+        settings.docs_index_dir, settings.embedding_model, records="chunks.jsonl"
+    )
     app.state.llm = LLMClient(settings)
-    try:
-        app.state.search = ReviewSearch.load(settings.index_dir, settings.embedding_model)
-    except FileNotFoundError:
-        app.state.search = None
-    try:
-        app.state.docs_search = ReviewSearch.load(
-            settings.docs_index_dir, settings.embedding_model, records="chunks.jsonl"
-        )
-    except FileNotFoundError:
-        app.state.docs_search = None
     yield
     await app.state.llm.close()
 
@@ -57,13 +64,13 @@ def get_llm(request: Request) -> LLMClient:
     return request.app.state.llm
 
 
-def get_search(request: Request) -> ReviewSearch:
+def get_search(request: Request) -> SearchIndex:
     search = getattr(request.app.state, "search", None)
     if search is None:
         raise HTTPException(status_code=503, detail="Search index not built")
     return search
 
-def get_docs_search(request: Request) -> ReviewSearch | None:
+def get_docs_search(request: Request) -> SearchIndex | None:
     return getattr(request.app.state, "docs_search", None)
 
 # --- Modelli ---
@@ -171,7 +178,7 @@ async def analyze(
 async def ask(
     body: AskRequest,
     llm: Annotated[LLMClient, Depends(get_llm)],
-    search: Annotated[ReviewSearch, Depends(get_search)],
-    docs_search: Annotated[ReviewSearch | None, Depends(get_docs_search)],
+    search: Annotated[SearchIndex, Depends(get_search)],
+    docs_search: Annotated[SearchIndex | None, Depends(get_docs_search)],
 ) -> AskResponse:
     return await answer_question(llm, search, docs_search, body)

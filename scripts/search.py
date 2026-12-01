@@ -6,7 +6,7 @@ import numpy as np
 
 from app.config import get_settings
 from app.llm import LLMClient
-from app.search import ReviewSearch
+from app.search import NumpyIndex
 from app.vector_index import normalize
 
 INDEX_DIR = Path("data/index")
@@ -23,23 +23,23 @@ async def embed_query(query: str) -> np.ndarray:
 
 
 async def main(query: str, k: int, mode: str) -> None:
-    search = ReviewSearch.load(INDEX_DIR, get_settings().embedding_model)
+    search = NumpyIndex.load(INDEX_DIR, get_settings().embedding_model)
     vector = await embed_query(query)
     modes = MODES if mode == "all" else [mode]
 
     for m in modes:
         if m == "keyword":
-            hits = search.keyword(query, k)
+            hits = search.rank_keyword(query, k)
         elif m == "semantic":
-            hits = search.semantic(vector, k)
+            hits = search.rank_semantic(vector, k)
         else:
-            hits = search.hybrid(query, vector, k)
+            hits = search.rank_hybrid(query, vector, k)
 
         print(f"\n== {m} ==")
         if not hits:
             print("nessun risultato")
         for i, score in hits:
-            r = search.reviews[i]
+            r = search.records[i]
             print(
                 f"{score:8.4f}  {r['rating']}★ {r['month']} {r['id']}  {r['text'][:110]}"
             )

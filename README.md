@@ -281,7 +281,7 @@ app/
   rag_eval.py        scoring of RAG answers against expected docs and facts
   judge.py           faithfulness judge, claim verification and checks in code
   chunking.py        heading-aware chunking of the documentation
-  search.py          keyword, semantic and hybrid search
+  search.py          search interface (SearchIndex) and in-memory keyword, semantic, hybrid index
   vector_index.py    normalisation and top-k by cosine similarity
   index_meta.py      embedding model and size recorded with each index, checked on load
   reviews_source.py  reading Play Console exports

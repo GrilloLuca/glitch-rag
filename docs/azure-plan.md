@@ -46,14 +46,14 @@ numpy, Qdrant and Azure AI Search.
 
 ## The search interface comes first
 
-`answer_question` receives a `ReviewSearch` and works with **positions** in a list
-(`search.reviews[i]`). Azure AI Search returns documents, not positions. Before touching
-Azure:
+Azure AI Search returns documents, not positions in a list. Done on day 14:
 
-1. Define a `Protocol` for search that returns documents (id, text, metadata, score),
-   with `semantic`, `keyword` and `hybrid` methods.
-2. Make the current numpy/BM25 code its first implementation; `rag.py` depends only on
-   the protocol.
+1. `SearchIndex` (`app/search.py`), a `Protocol` with async `semantic` and `hybrid`
+   methods that return `Hit`s (the record and its score). Async, because a remote
+   index answers over the network.
+2. `NumpyIndex`, the current numpy/BM25 code, is its first implementation; `rag.py` and
+   the API depend only on the protocol. `scripts/compare_retrieval.py` re-runs only the
+   retrieval of a saved run and reports any change in the retrieved ids.
 3. Add Qdrant (step 0) and then AI Search behind the same protocol, selected by
    configuration.
 
@@ -113,7 +113,7 @@ hybrid with the semantic ranker is a different system and must be measured, not 
 
 End of week 3 (step 0, no Azure):
 
-1. Search protocol refactor, local only, tests green, evaluation unchanged.
+1. Search protocol refactor, local only, tests green, evaluation unchanged (done).
 2. `Dockerfile`, `docker compose` with Qdrant, Qdrant search implementation, evaluation.
 
 Week 4:

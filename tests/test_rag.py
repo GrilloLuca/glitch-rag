@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from app.llm import LLMUnavailableError
 from app.main import app, get_docs_search, get_search
 from app.rag import build_user_content, extract_citations
+from app.search import Hit
 
 client = TestClient(app)
 
@@ -35,17 +36,19 @@ DOCS = [
 
 
 class FakeSearch:
+    """Implementa SearchIndex senza numpy: restituisce i primi k record."""
+
     def __init__(self, items: list[dict]) -> None:
-        self.reviews = items
+        self.items = items
         self.calls: list[str] = []
 
-    def semantic(self, query_vector, k):
+    async def semantic(self, query_vector, k):
         self.calls.append("semantic")
-        return [(i, 1.0) for i in range(min(k, len(self.reviews)))]
+        return [Hit(item, 1.0) for item in self.items[:k]]
 
-    def hybrid(self, query, query_vector, k):
+    async def hybrid(self, query, query_vector, k):
         self.calls.append("hybrid")
-        return [(i, 1.0) for i in range(min(k, len(self.reviews)))]
+        return [Hit(item, 1.0) for item in self.items[:k]]
 
 
 @pytest.fixture

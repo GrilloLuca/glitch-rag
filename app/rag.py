@@ -5,7 +5,7 @@ import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.llm import LLMClient
-from app.search import ReviewSearch
+from app.search import SearchIndex
 from app.vector_index import normalize
 
 RAG_PROMPT_TEMPLATE = """\
@@ -117,25 +117,35 @@ def extract_citations(
     return citations, invalid
 
 
-async def answer_question(
+async def retrieve(
     llm: LLMClient,
-    search: ReviewSearch,
-    docs_search: ReviewSearch | None,
+    search: SearchIndex,
+    docs_search: SearchIndex | None,
     request: AskRequest,
-) -> AskResponse:
+) -> tuple[list[dict], list[dict]]:
+    """Le fonti per una domanda: (chunk di documentazione, recensioni)."""
     [raw] = await llm.embed([request.question])
     vector = normalize(np.array([raw], dtype=np.float32))[0]
 
     if request.mode == "hybrid":
-        review_hits = search.hybrid(request.question, vector, request.k)
+        review_hits = await search.hybrid(request.question, vector, request.k)
     else:
-        review_hits = search.semantic(vector, request.k)
-    reviews = [search.reviews[i] for i, _ in review_hits]
+        review_hits = await search.semantic(vector, request.k)
+    reviews = [hit.record for hit in review_hits]
 
     docs: list[dict] = []
     if docs_search is not None and request.k_docs > 0:
-        docs = [docs_search.reviews[i] for i, _ in docs_search.semantic(vector, request.k_docs)]
+        docs = [hit.record for hit in await docs_search.semantic(vector, request.k_docs)]
+    return docs, reviews
 
+
+async def answer_question(
+    llm: LLMClient,
+    search: SearchIndex,
+    docs_search: SearchIndex | None,
+    request: AskRequest,
+) -> AskResponse:
+    docs, reviews = await retrieve(llm, search, docs_search, request)
     answer = await llm.complete_text(
         build_rag_prompt(llm.app_description),
         build_user_content(request.question, docs, reviews),
