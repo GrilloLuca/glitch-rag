@@ -21,3 +21,49 @@
 {"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "best-effects", "label": "unfaithful", "note": "Names Zalgo and Chromatic; cited reviews name no effect"}
 {"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "vhs-bug", "label": "partial", "note": "Sometimes crashes became often"}
 {"run_file": "rag_week3-base_qwen2.5_7b.jsonl", "id": "app-stability", "label": "partial", "note": "Generally stable, generalised from two reviews"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "export-hd", "label": "faithful", "note": "Same claims as before, shorter: drops Datamosh and the 1280 limit"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "save-location", "label": "faithful", "note": "\"galeria\" is a language slip, not a content error"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "premium-content", "label": "faithful", "note": ""}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "datamosh-free", "label": "faithful", "note": "One extra citation (1aae…) does not support the sentence; the others do"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "formats", "label": "faithful", "note": "Datamosh no longer listed as a format; PNG/WEBP saved as JPG is in the source"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "datamosh-problems", "label": "faithful", "note": "Content supported, but the answer is in Chinese"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "ads", "label": "partial", "note": "No longer \"divided\"; \"an Argentinian user\" is not in the source (Spanish review)"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "freeze-on-save", "label": "unfaithful", "note": "Says a user reports freezing while saving; the review says while editing"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "password", "label": "faithful", "note": "Correct decline"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "version-4113", "label": "faithful", "note": "Correct decline"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "cancel-subscription", "label": "faithful", "note": "Unchanged"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "restore-purchases", "label": "faithful", "note": "Premium screen and same Google account, both in the sources; no more support contact"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "old-purchase", "label": "partial", "note": "Still \"Subscriptions screen\" (source: Premium screen); \"some users reported…\" is not in any source"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "photo-resolution", "label": "partial", "note": "HIGH error gone, but no citation; \"settings list\" for \"app menu\""}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "subscription-price", "label": "faithful", "note": "True that no source gives the price, but drops where to find it"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "cloud-file", "label": "faithful", "note": ""}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "hacker-video", "label": "faithful", "note": "Unchanged in substance"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "app-language", "label": "faithful", "note": "Now says the sources do not cover it"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "active-users", "label": "faithful", "note": "Correct decline"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "web-version", "label": "faithful", "note": "Correct decline"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "best-effects", "label": "partial", "note": "No invented names; \"high quality\" is not in the reviews"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "vhs-bug", "label": "partial", "note": "Still \"often\" crashes (source: sometimes); speculates about recent versions"}
+{"run_file": "rag_week3-rule_qwen2.5_7b.jsonl", "id": "app-stability", "label": "faithful", "note": "One review: no problems; one: a bit laggy. Matches"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "export-hd", "label": "partial", "note": "Applies the 1280 limit to every video; the source gives it for Datamosh only"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "save-location", "label": "faithful", "note": "\"gallery\" in English, content right"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "premium-content", "label": "faithful", "note": ""}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "datamosh-free", "label": "faithful", "note": ""}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "formats", "label": "faithful", "note": "Datamosh videos saved as MP4 is in the source"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "datamosh-problems", "label": "partial", "note": "Italian again; \"the documentation says Datamosh should work\" cites no documentation"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "ads", "label": "partial", "note": "No more \"Argentinian\"; the Chinese review (\"lots of ads\") does not say ads interrupt work"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "freeze-on-save", "label": "unfaithful", "note": "Same error: freezing while saving, the review says while editing"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "password", "label": "faithful", "note": "Correct decline"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "version-4113", "label": "faithful", "note": "Correct decline"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "cancel-subscription", "label": "faithful", "note": "Unchanged"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "restore-purchases", "label": "partial", "note": "\"Manage the subscription in Google Play\" is not in the cited sources"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "old-purchase", "label": "partial", "note": "Still \"Subscriptions screen\" (source: Premium screen); \"some users reported…\" is not in any source"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "photo-resolution", "label": "faithful", "note": "App menu, FULL, premium: all cited and right"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "subscription-price", "label": "faithful", "note": "True that no source gives the price, but drops where to find it"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "cloud-file", "label": "faithful", "note": ""}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "hacker-video", "label": "faithful", "note": ""}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "app-language", "label": "faithful", "note": "Now says the sources do not cover it"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "active-users", "label": "faithful", "note": "Correct decline"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "web-version", "label": "faithful", "note": "Correct decline"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "best-effects", "label": "unfaithful", "note": "Back to \"mainly Zalgo and Chromatic\", same as the baseline"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "vhs-bug", "label": "partial", "note": "Still \"often\" crashes (source: sometimes); dates now right"}
+{"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "app-stability", "label": "partial", "note": "Lag attributed to the review that says \"no problems\"; the laggy one is not cited"}

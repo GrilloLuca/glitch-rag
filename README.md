@@ -88,17 +88,22 @@ English, so function words of other languages are rare in them and get a high ke
 weight. Semantic search is the default; measure both on your data.
 
 **RAG answers** (23 questions over reviews and documentation, automated with
-`scripts/eval_rag.py`, [details](docs/rag.md#run-4--week-3-baseline-23-questions-rebuilt-indexes-a-second-model-2026-11-19)):
+`scripts/eval_rag.py`, current prompt, [details](docs/rag.md#run-6--a-prompt-rule-for-faithfulness-2026-12-01)):
 
 | Metric | Result |
 |---|---:|
 | Right documentation chunk in the top 3 | 12/12 |
-| Answer cites that chunk | 12/12 |
+| Answer cites that chunk | 11/12 |
 | Unanswerable questions correctly declined | 5/5 |
-| Expected facts included | 23/27 (85%) |
+| Expected facts included | 21/27 (78%) |
 | Fabricated citation ids | 0 |
-| Faithful answers (checked by hand) | 12/23; 8 partly, 3 not |
-| Seconds per question (7B on a laptop CPU) | ~50 |
+| Faithful answers (labelled answer by answer) | 14/23; 7 partly, 2 not |
+| Seconds per question (7B on a laptop CPU) | ~68 |
+
+With prompt rules on faithfulness (each sentence says only what its sources say, no
+generalising from single reviews), faithful answers went from 12 to 14 and unfaithful
+ones from 3 to 2, at the cost of fewer expected facts (23 to 21) and slower answers
+([details](docs/rag.md#run-6--a-prompt-rule-for-faithfulness-2026-12-01)).
 
 Retrieval is solved on this question set; generation is not. Every citation points to a
 retrieved source, yet some answers claim things those sources do not say, such as effect

@@ -452,3 +452,79 @@ not the missing reasoning.
    usually a stronger model than the generator.
 2. The prompt rule "each sentence says only what its cited sources say", measured by
    hand and with the judge.
+
+# Run 6 – A prompt rule for faithfulness (2026-12-01)
+
+Three rules were added to the RAG prompt, one for each kind of error in the week 3
+baseline:
+
+1. Each sentence says only what its cited sources say: names, numbers, plans, menus and
+   screens as written in the sources, no changed quantities or frequencies, no steps or
+   advice the sources do not contain.
+2. When the sources do not cover something, say so; do not conclude that it does not
+   exist or is not possible.
+3. Each review is one user's experience: report what the cited reviews say, without
+   extending it to all users and without rankings the sources do not make.
+
+The rules carry no examples taken from the 23 answers: examples from the test set
+would teach the prompt the test and inflate the result.
+
+The first run answered one question in Chinese, the language of some of its sources.
+The second run moved the language rule from the end of the list to the top and made
+it explicit: "always answer in the language of the question, even when the sources are
+in other languages". The second prompt is the one kept.
+
+| | Baseline | + faithfulness rules | + language rule first |
+|---|---:|---:|---:|
+| Faithful | 12 | 17 | **14** |
+| Partly faithful | 8 | 5 | 7 |
+| Unfaithful | 3 | 1 | 2 |
+| Facts included | 23/27 | 18/27 | 21/27 |
+| Cites expected doc | 12/12 | 10/12 | 11/12 |
+| Answered with citations | 18/18 | 16/18 | 17/18 |
+| Answers in another language | 0 | 1 | 0 |
+| Correct declines | 5/5 | 5/5 | 5/5 |
+| Seconds per question | 50 | 60 | 68 |
+
+Faithfulness labels use the definitions of Run 5. For these two runs they were drafted
+with an AI assistant and accepted without a second review by hand.
+
+## What changed
+
+- **Fixed in both runs**: Datamosh listed as a video format; "it is not possible to
+  change the language", now "the sources do not cover it"; free users' "HIGH"
+  resolution, though the first run drops the citation; "contact support" in the restore
+  steps, though the second run adds another uncited step.
+- **Fixed in one run only**: invented effect names ("mainly Zalgo and Chromatic") are
+  gone with the rules and come back when the language rule moves.
+- **Never fixed**: "Restore Purchases in the Subscriptions screen" (the source says the
+  Premium screen), "often crashes" (the review says sometimes), and freezes while
+  saving attributed to a review about freezes while editing.
+- **New errors**: the 1280-pixel limit of Datamosh applied to every video; a lag
+  attributed to the review that says "no problems"; a claim about the documentation
+  with no documentation cited.
+
+## Findings
+
+- **Any change to the prompt reshuffles the answers.** Moving one rule changed 15 of
+  23 answers. With a 7B model at temperature 0, a difference of 2–3 answers out of 23
+  is the size of the change that a moved line produces.
+- **The direction holds, the size is uncertain.** Both prompts with the rules beat the
+  baseline: 14 and 17 faithful answers against 12, 2 and 1 unfaithful against 3. One
+  run on 23 questions cannot say by how much.
+- **Stricter rules cost completeness.** Answers get shorter and more cautious: fewer
+  expected facts, one answerable question declined, two answers without citations in
+  the first run.
+- **Longer prompts, slower answers.** Seconds per question grew from 50 to 68, with a
+  longer prompt and longer answers; the state of the laptop during each run also
+  counts.
+- **Retrieval is not perfectly repeatable.** Two of 23 questions retrieved a slightly
+  different list (one chunk swapped, two reviews in reverse order): near ties in the
+  query embeddings computed on CPU.
+
+## Next
+
+The remaining errors are details the 7B changes despite the rules. Further rules would
+tune the prompt to these 23 questions. The next lever is a stronger model: week 4 runs
+the same questions and labels on Azure.
+
