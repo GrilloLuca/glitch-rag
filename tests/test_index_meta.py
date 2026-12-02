@@ -29,10 +29,10 @@ def test_load_refuses_other_model(tmp_path):
 
 
 def test_load_refuses_index_without_meta(tmp_path):
-    with pytest.raises(IndexMismatchError, match="mancante"):
+    with pytest.raises(IndexMismatchError, match="missing"):
         NumpyIndex.load(make_index(tmp_path, meta_model=None), "bge-m3")
 
 
 def test_load_refuses_incomplete_index(tmp_path):
-    with pytest.raises(IndexMismatchError, match="incompleto"):
+    with pytest.raises(IndexMismatchError, match="incomplete"):
         NumpyIndex.load(make_index(tmp_path, meta_count=5), "bge-m3")

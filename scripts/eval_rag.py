@@ -25,7 +25,7 @@ async def main(questions_file: Path, run_name: str, mode: str, force: bool) -> N
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
     dst = RUNS_DIR / f"rag_{run_name}_{model_tag}.jsonl"
     if dst.exists() and not force:
-        sys.exit(f"{dst} esiste già: scegli un altro nome o usa --force.")
+        sys.exit(f"{dst} already exists: choose another name or use --force.")
 
     questions = load_questions(questions_file)
     search = NumpyIndex.load(settings.index_dir, settings.embedding_model)
@@ -35,7 +35,7 @@ async def main(questions_file: Path, run_name: str, mode: str, force: bool) -> N
         )
     except FileNotFoundError:
         docs = None
-        print("Attenzione: indice della documentazione assente")
+        print("Warning: documentation index missing")
 
     llm = LLMClient(settings)
     scores = []
@@ -52,7 +52,7 @@ async def main(questions_file: Path, run_name: str, mode: str, force: bool) -> N
                 except LLMError as e:
                     errors += 1
                     out.write(json.dumps({"id": q.id, "error": str(e)}) + "\n")
-                    print(f"[{q.id}] ERRORE: {e}")
+                    print(f"[{q.id}] ERROR: {e}")
                     continue
                 seconds = time.perf_counter() - started
                 total_seconds += seconds
@@ -66,15 +66,15 @@ async def main(questions_file: Path, run_name: str, mode: str, force: bool) -> N
                     "response": response.model_dump(),
                 }
                 out.write(json.dumps(record, ensure_ascii=False) + "\n")
-                missing = f"  manca: {', '.join(score.missing_facts)}" if score.missing_facts else ""
+                missing = f"  missing: {', '.join(score.missing_facts)}" if score.missing_facts else ""
                 print(
-                    f"[{q.id:<18}] {seconds:6.1f}s  fatti {score.facts_found}/{score.facts_total}"
-                    f"  citazioni {len(response.citations)}{missing}"
+                    f"[{q.id:<18}] {seconds:6.1f}s  facts {score.facts_found}/{score.facts_total}"
+                    f"  citations {len(response.citations)}{missing}"
                 )
     finally:
         await llm.close()
 
-    print(f"\nRun: {run_name}  Modello: {settings.llm_model}  Modalità: {mode}")
+    print(f"\nRun: {run_name}  Model: {settings.llm_model}  Mode: {mode}")
     for name, (ok, total) in summarize(scores).items():
         share = f"({ok / total:.0%})" if total else ""
         print(f"{name:<24} {ok}/{total} {share}")
@@ -86,7 +86,7 @@ async def main(questions_file: Path, run_name: str, mode: str, force: bool) -> N
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Valutazione end-to-end del RAG.")
+    parser = argparse.ArgumentParser(description="End-to-end evaluation of the RAG.")
     parser.add_argument("questions", type=Path, help="es. evals/rag_questions.jsonl")
     parser.add_argument("run_name", help="es. week2")
     parser.add_argument("--mode", choices=["semantic", "hybrid"], default="semantic")

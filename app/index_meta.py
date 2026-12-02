@@ -6,7 +6,7 @@ META_FILE = "index_meta.json"
 
 
 class IndexMismatchError(RuntimeError):
-    """L'indice su disco non corrisponde alla configurazione o è incompleto."""
+    """The index on disk does not match the configuration or is incomplete."""
 
 
 def write_index_meta(index_dir: Path, embedding_model: str, count: int, dimensions: int) -> None:
@@ -22,15 +22,15 @@ def write_index_meta(index_dir: Path, embedding_model: str, count: int, dimensio
 def check_index_meta(index_dir: Path, embedding_model: str, count: int, dimensions: int) -> None:
     path = index_dir / META_FILE
     if not path.exists():
-        raise IndexMismatchError(f"{path} mancante: ricostruisci l'indice.")
+        raise IndexMismatchError(f"{path} missing: rebuild the index.")
     meta = json.loads(path.read_text(encoding="utf-8"))
     if meta["embedding_model"] != embedding_model:
         raise IndexMismatchError(
-            f"{index_dir} è stato costruito con {meta['embedding_model']!r}, "
-            f"ma EMBEDDING_MODEL è {embedding_model!r}: ricostruisci l'indice."
+            f"{index_dir} was built with {meta['embedding_model']!r}, "
+            f"but EMBEDDING_MODEL is {embedding_model!r}: rebuild the index."
         )
     if (meta["count"], meta["dimensions"]) != (count, dimensions):
         raise IndexMismatchError(
             f"{index_dir}: i metadati dicono {meta['count']}×{meta['dimensions']}, "
-            f"i file contengono {count}×{dimensions}: indice incompleto o file mescolati."
+            f"the files hold {count}×{dimensions}: incomplete index or mixed files."
         )

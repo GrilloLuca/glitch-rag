@@ -13,19 +13,19 @@ CHAT_SYSTEM_PROMPT = (
 
 
 class LLMError(Exception):
-    """Errore generico del provider LLM."""
+    """Generic error from the LLM provider."""
 
 
 class LLMUnavailableError(LLMError):
-    """Il provider non è raggiungibile."""
+    """The provider cannot be reached."""
 
 
 class LLMTimeoutError(LLMError):
-    """Il provider non ha risposto in tempo."""
+    """The provider did not answer in time."""
 
 
 class LLMInvalidOutputError(LLMError):
-    """Il modello ha risposto con un formato non valido."""
+    """The model answered in an invalid format."""
 
 
 @contextmanager
@@ -33,15 +33,15 @@ def translate_errors():
     try:
         yield
     except APITimeoutError as e:
-        raise LLMTimeoutError("Il modello non ha risposto in tempo") from e
+        raise LLMTimeoutError("The model did not answer in time") from e
     except APIConnectionError as e:
-        raise LLMUnavailableError("Impossibile raggiungere il modello") from e
+        raise LLMUnavailableError("Cannot reach the model") from e
     except APIStatusError as e:
-        raise LLMError(f"Errore dal provider: HTTP {e.status_code}") from e
+        raise LLMError(f"Provider error: HTTP {e.status_code}") from e
 
 
 def text_messages(system_prompt: str, user_content: str) -> list[dict]:
-    """Senza prompt di sistema non manda il messaggio "system": resta quello del modello."""
+    """Without a system prompt no "system" message is sent: the model keeps its own."""
     messages = [{"role": "user", "content": user_content}]
     if system_prompt:
         messages.insert(0, {"role": "system", "content": system_prompt})

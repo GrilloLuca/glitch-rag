@@ -45,7 +45,7 @@ async def main(
     suffix = f"__{tag}" if tag else ""
     dst = RUNS_DIR / f"judge_{run_file.stem}__{model_tag}{suffix}.jsonl"
     if dst.exists() and not force:
-        sys.exit(f"{dst} esiste già: usa --force per sovrascriverlo.")
+        sys.exit(f"{dst} already exists: use --force to overwrite it.")
 
     labels = load_labels(labels_file, run_file) if labels_file else {}
     with run_file.open(encoding="utf-8") as f:
@@ -54,11 +54,11 @@ async def main(
     if only:
         unknown = set(only) - {r["id"] for r in records}
         if unknown:
-            sys.exit(f"Id non presenti nella run: {', '.join(sorted(unknown))}")
+            sys.exit(f"Ids not in the run: {', '.join(sorted(unknown))}")
         records = [r for r in records if r["id"] in only]
     records = records[:limit]
-    effort = settings.llm_reasoning_effort or "predefinito del modello"
-    print(f"Giudice: {settings.llm_model}, ragionamento: {effort}, risposte: {len(records)}")
+    effort = settings.llm_reasoning_effort or "model default"
+    print(f"Judge: {settings.llm_model}, reasoning: {effort}, answers: {len(records)}")
 
     llm = LLMClient(settings)
     pairs = []
@@ -73,7 +73,7 @@ async def main(
                         await judge_answer(llm, r["question"], response)
                     )
                 except LLMError as e:
-                    print(f"[{r['id']}] ERRORE: {e}")
+                    print(f"[{r['id']}] ERROR: {e}")
                     out.write(json.dumps({"id": r["id"], "error": str(e)}) + "\n")
                     continue
                 seconds = time.perf_counter() - started
@@ -100,25 +100,25 @@ async def main(
                 else:
                     pairs.append((manual, verdict))
                     raw_pairs.append((manual, raw_verdict))
-                    mark = "uguale" if manual == verdict else f"DIVERSO (a mano: {manual})"
+                    mark = "same" if manual == verdict else f"DIFFERENT (by hand: {manual})"
                 print(f"[{r['id']:<20}] {seconds:6.1f}s  {verdict:<10}  {mark}")
                 for before, after in zip(judgement.claims, checked.claims):
                     if after.verdict != "supported":
-                        why = " (citazione non trovata)" if before.verdict == "supported" else ""
+                        why = " (quote not found)" if before.verdict == "supported" else ""
                         print(f"      {after.verdict}{why}: {after.claim[:100]}")
     finally:
         await llm.close()
 
     print(f"\nGiudice: {settings.llm_model}  Run: {run_file.name}")
     if pairs:
-        print(f"{'':<18} {'solo giudice':>14} {'+ citazioni':>14}")
+        print(f"{'':<18} {'judge only':>14} {'+ quote check':>14}")
         raw, final = compare(raw_pairs), compare(pairs)
         for name in final:
             before = "{}/{}".format(*raw[name])
             after = "{}/{}".format(*final[name])
             print(f"{name:<18} {before:>14} {after:>14}")
         counts = confusion(pairs)
-        print("\nGiudice + controllo delle citazioni. Righe: a mano. Colonne: giudice.")
+        print("\nJudge + quote check. Rows: by hand. Columns: judge.")
         print(" " * 12 + "".join(f"{v:>12}" for v in VERDICTS))
         for m in VERDICTS:
             print(f"{m:<12}" + "".join(f"{counts[(m, j)]:>12}" for j in VERDICTS))
@@ -126,12 +126,12 @@ async def main(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Giudica la fedeltà delle risposte di una run RAG.")
+    parser = argparse.ArgumentParser(description="Judge the faithfulness of the answers of a RAG run.")
     parser.add_argument("run_file", type=Path, help="es. data/runs/rag_week3-base_qwen2.5_7b.jsonl")
     parser.add_argument("--labels", type=Path, help="es. evals/faithfulness_labels.jsonl")
-    parser.add_argument("--limit", type=int, help="giudica solo le prime N risposte")
-    parser.add_argument("--only", nargs="+", metavar="ID", help="giudica solo queste risposte")
-    parser.add_argument("--tag", help="suffisso del file di output, es. reasoning")
+    parser.add_argument("--limit", type=int, help="judge only the first N answers")
+    parser.add_argument("--only", nargs="+", metavar="ID", help="judge only these answers")
+    parser.add_argument("--tag", help="suffix of the output file, e.g. reasoning")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
     asyncio.run(

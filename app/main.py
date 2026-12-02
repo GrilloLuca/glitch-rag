@@ -113,7 +113,7 @@ def get_search(request: Request) -> SearchIndex:
 def get_docs_search(request: Request) -> SearchIndex | None:
     return getattr(request.app.state, "docs_search", None)
 
-# --- Modelli ---
+# --- Models ---
 
 
 class Review(BaseModel):

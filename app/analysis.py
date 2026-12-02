@@ -58,7 +58,7 @@ def parse_analysis(raw: str) -> ReviewAnalysis:
         return ReviewAnalysis.model_validate_json(raw)
     except ValidationError as e:
         raise LLMInvalidOutputError(
-            f"Output del modello non valido ({e.error_count()} errori)"
+            f"Invalid model output ({e.error_count()} errors)"
         ) from e
 
 

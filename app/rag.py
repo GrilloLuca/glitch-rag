@@ -123,7 +123,7 @@ async def retrieve(
     docs_search: SearchIndex | None,
     request: AskRequest,
 ) -> tuple[list[dict], list[dict]]:
-    """Le fonti per una domanda: (chunk di documentazione, recensioni)."""
+    """The sources for a question: (documentation chunks, reviews)."""
     [raw] = await llm.embed([request.question])
     vector = normalize(np.array([raw], dtype=np.float32))[0]
 

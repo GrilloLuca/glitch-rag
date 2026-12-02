@@ -20,8 +20,8 @@ async def main(src: Path, run_name: str, force: bool) -> None:
 
     if dst.exists() and not force:
         sys.exit(
-            f"{dst} esiste già: scegli un altro nome per la run "
-            "oppure usa --force per sovrascriverlo."
+            f"{dst} already exists: choose another run name "
+            "or use --force to overwrite it."
         )
 
     llm = LLMClient(settings)
@@ -46,21 +46,21 @@ async def main(src: Path, run_name: str, force: bool) -> None:
 
     elapsed = time.perf_counter() - started
     print(
-        f"\nRun: {run_name}  Modello: {settings.llm_model}  OK: {ok}  Falliti: {failed}"
+        f"\nRun: {run_name}  Model: {settings.llm_model}  OK: {ok}  Failed: {failed}"
     )
     print(f"Tempo totale: {elapsed:.1f}s  →  {dst}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Analizza un campione di recensioni con l'LLM."
+        description="Analyse a sample of reviews with the LLM."
     )
     parser.add_argument(
-        "src", type=Path, help="file JSONL con le recensioni, es. data/sample.jsonl"
+        "src", type=Path, help="JSONL file with the reviews, e.g. data/sample.jsonl"
     )
-    parser.add_argument("run_name", help="nome della run, es. run5")
+    parser.add_argument("run_name", help="run name, e.g. run5")
     parser.add_argument(
-        "--force", action="store_true", help="sovrascrive una run esistente"
+        "--force", action="store_true", help="overwrite an existing run"
     )
     args = parser.parse_args()
     asyncio.run(main(args.src, args.run_name, args.force))

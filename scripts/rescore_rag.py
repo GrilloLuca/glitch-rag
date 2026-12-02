@@ -18,10 +18,10 @@ def main(questions_file: Path, run_file: Path) -> None:
             response = AskResponse.model_validate(record["response"])
             score = score_answer(questions[record["id"]], response)
             scores.append(score)
-            missing = f"  manca: {', '.join(score.missing_facts)}" if score.missing_facts else ""
-            print(f"[{score.id:<20}] fatti {score.facts_found}/{score.facts_total}{missing}")
+            missing = f"  missing: {', '.join(score.missing_facts)}" if score.missing_facts else ""
+            print(f"[{score.id:<20}] facts {score.facts_found}/{score.facts_total}{missing}")
 
-    print(f"\nRicalcolo di {run_file.name} con {questions_file} ({len(scores)} risposte)")
+    print(f"\nRescoring {run_file.name} with {questions_file} ({len(scores)} answers)")
     for name, (ok, total) in summarize(scores).items():
         share = f"({ok / total:.0%})" if total else ""
         print(f"{name:<24} {ok}/{total} {share}")
@@ -29,7 +29,7 @@ def main(questions_file: Path, run_file: Path) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Ricalcola i punteggi di una run RAG salvata.")
+    parser = argparse.ArgumentParser(description="Rescore a saved RAG run.")
     parser.add_argument("questions", type=Path, help="es. evals/rag_questions.jsonl")
     parser.add_argument("run_file", type=Path, help="es. data/runs/rag_week3-base_qwen2.5_7b.jsonl")
     args = parser.parse_args()

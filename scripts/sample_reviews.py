@@ -27,7 +27,7 @@ def main(src_dir: Path, dst: Path) -> None:
                 if text:
                     by_rating[int(row["Star Rating"])].append(row)
 
-    print(f"Letti {len(files)} file dal {MIN_MONTH}")
+    print(f"Read {len(files)} files from {MIN_MONTH}")
 
     rng = random.Random(SEED)
     sample = []
@@ -47,7 +47,7 @@ def main(src_dir: Path, dst: Path) -> None:
             }
             out.write(json.dumps(record, ensure_ascii=False) + "\n")
 
-    print(f"Salvate {len(sample)} recensioni in {dst}")
+    print(f"Saved {len(sample)} reviews to {dst}")
 
 
 if __name__ == "__main__":

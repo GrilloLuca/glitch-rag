@@ -227,7 +227,7 @@ def test_translate_claim_is_literal_and_deterministic():
 def test_minicheck_claim_without_sources_is_unsupported():
     llm = FakeLLM()
     assert asyncio.run(minicheck_claim(llm, "", "Non si può cambiare la lingua.")) is False
-    assert llm.last_temperature is None  # MiniCheck non viene nemmeno chiamato
+    assert llm.last_temperature is None  # MiniCheck is not even called
 
 
 @pytest.mark.parametrize(

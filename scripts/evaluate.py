@@ -38,7 +38,7 @@ def main(golden_file: Path, predictions_file: Path) -> None:
             false_negatives.append(review_id)
 
     total = len(golden)
-    print(f"File: {predictions_file.name}  ({total} recensioni)\n")
+    print(f"File: {predictions_file.name}  ({total} reviews)\n")
     for field in FIELDS:
         correct = total - len(wrong[field])
         print(f"{field:<15} {correct / total:>5.0%}   sbagliati: {wrong[field]}")

@@ -37,7 +37,7 @@ async def main(query: str, k: int, mode: str) -> None:
 
         print(f"\n== {m} ==")
         if not hits:
-            print("nessun risultato")
+            print("no results")
         for i, score in hits:
             r = search.records[i]
             print(
@@ -46,7 +46,7 @@ async def main(query: str, k: int, mode: str) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Ricerca nelle recensioni.")
+    parser = argparse.ArgumentParser(description="Search the reviews.")
     parser.add_argument("query")
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--mode", choices=[*MODES, "all"], default="all")

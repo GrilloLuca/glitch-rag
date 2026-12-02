@@ -19,7 +19,7 @@ INDEX_DIR = Path("data/index")
 async def main(src_dir: Path) -> None:
     settings = get_settings()
     reviews = list({r.id: r for r in load_reviews(src_dir)}.values())
-    print(f"{len(reviews)} recensioni con testo")
+    print(f"{len(reviews)} reviews with text")
 
     llm = LLMClient(settings)
     vectors: list[list[float]] = []
@@ -45,7 +45,7 @@ async def main(src_dir: Path) -> None:
 
     elapsed = time.perf_counter() - started
     print(
-        f"\nIndice: {matrix.shape[0]} vettori da {matrix.shape[1]} dimensioni, {elapsed:.0f}s"
+        f"\nIndex: {matrix.shape[0]} vectors of {matrix.shape[1]} dimensions, {elapsed:.0f}s"
     )
 
 

@@ -16,9 +16,9 @@ class ClaimCheck(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     claim: str
-    about_missing_info: bool   # "le fonti non dicono X": non ha una citazione da dare
+    about_missing_info: bool   # "the sources do not say X": there is no quote to give
     source_id: str
-    evidence: str              # la frase della fonte, copiata parola per parola
+    evidence: str              # the source sentence, copied word for word
     verdict: Literal["supported", "unsupported", "contradicted"]
 
 class Judgement(BaseModel):
@@ -109,13 +109,13 @@ EVIDENCE_GAPS = re.compile(r"\n+|\.\.\.|…")
 
 
 def _quoted_in(evidence: str, source: str) -> bool:
-    """Vera se ogni pezzo della citazione (righe, o parti separate da "...") è nella fonte."""
+    """True if every piece of the quote (lines, or parts split by "...") is in the source."""
     pieces = [p for p in map(_normalise, EVIDENCE_GAPS.split(evidence)) if p]
     return bool(pieces) and all(p in source for p in pieces)
 
 
 def check_evidence(judgement: Judgement, response: AskResponse) -> Judgement:
-    """Declassa a unsupported i claim "supported" la cui citazione non è nella fonte."""
+    """Downgrade to unsupported the "supported" claims whose quote is not in the source."""
     sources = {c.id: _normalise(c.text) for c in response.citations}
     claims = []
     for c in judgement.claims:
@@ -130,7 +130,7 @@ def parse_judgement(raw: str) -> Judgement:
         return Judgement.model_validate_json(raw)
     except ValidationError as e:
         raise LLMInvalidOutputError(
-            f"Giudizio del modello non valido ({e.error_count()} errori)"
+            f"Invalid judgement from the model ({e.error_count()} errors)"
         ) from e
 
 
@@ -145,7 +145,7 @@ async def judge_answer(llm: LLMClient, question: str, response: AskResponse) -> 
 
 
 def compare(pairs: list[tuple[Verdict, Verdict]]) -> dict[str, tuple[int, int]]:
-    """Confronta coppie (giudizio a mano, giudizio del modello)."""
+    """Compare pairs (manual label, model verdict)."""
     problems = [judge for manual, judge in pairs if manual != "faithful"]
     clean = [judge for manual, judge in pairs if manual == "faithful"]
     return {
@@ -168,7 +168,7 @@ MINICHECK_TEMPLATE = "Document: {document}\nClaim: {claim}"
 
 
 def drop_citation_markers(judgement: Judgement) -> Judgement:
-    """Scarta i "claim" fatti solo di id di citazione, come [e388a88fdb23, b70bb631683d]."""
+    """Drop "claims" made only of citation ids, such as [e388a88fdb23, b70bb631683d]."""
     claims = [c for c in judgement.claims if not CITATION_MARKERS.match(c.claim)]
     return judgement.model_copy(update={"claims": claims})
 
@@ -179,7 +179,7 @@ def minicheck_document(response: AskResponse) -> str:
 
 async def minicheck_claim(llm: LLMClient, document: str, claim: str) -> bool:
     if not document.strip():
-        return False  # nessuna fonte citata: niente può sostenere il claim
+        return False  # no cited source: nothing can support the claim
     raw = await llm.complete_text(
         system_prompt="",
         user_content=MINICHECK_TEMPLATE.format(document=document, claim=claim),
@@ -190,7 +190,7 @@ async def minicheck_claim(llm: LLMClient, document: str, claim: str) -> bool:
         return True
     if answer.startswith("no"):
         return False
-    raise LLMInvalidOutputError(f"Risposta di MiniCheck non valida: {raw[:40]!r}")
+    raise LLMInvalidOutputError(f"Invalid MiniCheck answer: {raw[:40]!r}")
 
 
 INLINE_CITATIONS = re.compile(r"\s*\[[0-9a-f]{12}(?:[\s,\[\]]*[0-9a-f]{12})*\s*\]")
@@ -201,7 +201,7 @@ as they are. Do not correct, complete or explain anything. Reply with the transl
 
 
 def strip_citations(claim: str) -> str:
-    """Toglie i marcatori [id] dal testo di un claim prima di verificarlo."""
+    """Remove [id] markers from a claim before checking it."""
     return INLINE_CITATIONS.sub("", claim).strip()
 
 
@@ -215,7 +215,7 @@ class Claim(NamedTuple):
     about_missing_info: bool
 
 
-SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+(?=[^a-zà-ÿ\s])")  # "Glitch! e cancella" resta unita
+SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+(?=[^a-zà-ÿ\s])")  # "Glitch! e cancella" stays one sentence
 CLAUSE_BREAK = re.compile(r",\s+ma\s+|;\s+")
 LIST_MARKER = re.compile(r"^(?:[-*•]|\d+[.)])\s+")
 HAS_LETTER = re.compile(r"[^\W\d_]")
@@ -228,13 +228,13 @@ MISSING_INFO = re.compile(
 
 
 def split_claims(answer: str) -> list[Claim]:
-    """Divide la risposta in frasi (e proposizioni con "ma") senza usare un LLM."""
+    """Split the answer into sentences (and clauses with "ma") without an LLM."""
     claims = []
     for line in answer.splitlines():
         for sentence in SENTENCE_BREAK.split(line):
             for clause in CLAUSE_BREAK.split(sentence):
                 text = LIST_MARKER.sub("", strip_citations(clause).strip()).strip()
                 if not HAS_LETTER.search(text) or text.rstrip("*").endswith(":"):
-                    continue  # solo marcatori, oppure un'introduzione tipo "Ecco i problemi:"
+                    continue  # only markers, or an introduction such as "Ecco i problemi:"
                 claims.append(Claim(text, bool(MISSING_INFO.search(text))))
     return claims
