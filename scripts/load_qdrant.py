@@ -8,7 +8,7 @@ from app.search import NumpyIndex
 
 
 def load(client: QdrantClient, name: str, index: NumpyIndex) -> None:
-    """Copia in Qdrant i vettori e i record di un indice numpy, senza ricalcolare nulla."""
+    """Copy the vectors and records of a numpy index into Qdrant, recomputing nothing."""
     started = time.perf_counter()
     if client.collection_exists(name):
         client.delete_collection(name)
@@ -27,8 +27,8 @@ def load(client: QdrantClient, name: str, index: NumpyIndex) -> None:
     )
     count = client.count(name, exact=True).count
     if count != len(index.records):
-        raise SystemExit(f"{name}: caricati {count} punti invece di {len(index.records)}")
-    print(f"{name:<20} {count:>6} punti  {time.perf_counter() - started:5.1f}s")
+        raise SystemExit(f"{name}: loaded {count} points instead of {len(index.records)}")
+    print(f"{name:<20} {count:>6} points {time.perf_counter() - started:5.1f}s")
 
 
 def main() -> None:

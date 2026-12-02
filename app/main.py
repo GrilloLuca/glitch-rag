@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
+from qdrant_client import AsyncQdrantClient
 
 from app.analysis import ReviewAnalysis, analyze_review
 from app.config import Settings, get_settings
@@ -17,32 +18,64 @@ from app.llm import (
     LLMTimeoutError,
     LLMUnavailableError,
 )
+from app.qdrant_index import QdrantIndex, collection_name
 from app.rag import AskRequest, AskResponse, answer_question
-from app.search import NumpyIndex, SearchIndex
+from app.search import NumpyIndex, SearchIndex, UnsupportedSearchModeError
 
 
 def load_index(
     index_dir: Path, embedding_model: str, records: str = "reviews.jsonl"
 ) -> SearchIndex | None:
-    """Indice assente: None, e /ask risponde 503. Indice incoerente: errore all'avvio."""
+    """Missing index: None, and /ask answers 503. Inconsistent index: startup fails."""
     try:
         return NumpyIndex.load(index_dir, embedding_model, records=records)
     except FileNotFoundError:
         return None
 
 
+async def open_qdrant(settings: Settings) -> AsyncQdrantClient:
+    """One client shared by both collections; replaced in tests by an in-memory one."""
+    return AsyncQdrantClient(url=settings.qdrant_url)
+
+
+async def connect_qdrant_indexes(
+    client: AsyncQdrantClient, settings: Settings
+) -> tuple[SearchIndex, SearchIndex]:
+    """With Qdrant both collections must exist: a missing one stops startup."""
+    reviews = await QdrantIndex.connect(
+        client, collection_name("reviews", settings.embedding_model), settings.qdrant_exact
+    )
+    docs = await QdrantIndex.connect(
+        client, collection_name("docs", settings.embedding_model), settings.qdrant_exact
+    )
+    return reviews, docs
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
-    # Prima gli indici: se uno non corrisponde al modello di embedding, l'avvio si ferma
-    # qui (IndexMismatchError), prima di aprire connessioni.
-    app.state.search = load_index(settings.index_dir, settings.embedding_model)
-    app.state.docs_search = load_index(
-        settings.docs_index_dir, settings.embedding_model, records="chunks.jsonl"
-    )
+    qdrant: AsyncQdrantClient | None = None
+    # Indexes first: if one does not match the embedding model, startup stops here
+    # (IndexMismatchError), before the model client is opened.
+    if settings.search_backend == "qdrant":
+        qdrant = await open_qdrant(settings)
+        try:
+            app.state.search, app.state.docs_search = await connect_qdrant_indexes(
+                qdrant, settings
+            )
+        except Exception:
+            await qdrant.close()
+            raise
+    else:
+        app.state.search = load_index(settings.index_dir, settings.embedding_model)
+        app.state.docs_search = load_index(
+            settings.docs_index_dir, settings.embedding_model, records="chunks.jsonl"
+        )
     app.state.llm = LLMClient(settings)
     yield
     await app.state.llm.close()
+    if qdrant is not None:
+        await qdrant.close()
 
 
 app = FastAPI(title="Glitch RAG", lifespan=lifespan)
@@ -52,6 +85,13 @@ LLM_ERROR_RESPONSES: dict[type[LLMError], tuple[int, str]] = {
     LLMUnavailableError: (503, "LLM unavailable"),
     LLMInvalidOutputError: (502, "LLM returned invalid output"),
 }
+
+
+@app.exception_handler(UnsupportedSearchModeError)
+async def handle_unsupported_mode(
+    request: Request, exc: UnsupportedSearchModeError
+) -> JSONResponse:
+    return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
 @app.exception_handler(LLMError)

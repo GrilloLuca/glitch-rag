@@ -10,10 +10,9 @@ from app.search import NumpyIndex
 
 
 async def main(run_file: Path, mode: str) -> None:
-    """Rifà solo la ricerca per le domande di una run salvata e confronta i retrieved_ids.
+    """Re-run only the retrieval for the questions of a saved run and compare retrieved_ids.
 
-    Nessuna generazione: serve a verificare che un refactoring o un nuovo indice
-    trovino le stesse fonti.
+    No generation: it checks that a refactoring or a new index finds the same sources.
     """
     settings = get_settings()
     search = NumpyIndex.load(settings.index_dir, settings.embedding_model)
@@ -36,22 +35,22 @@ async def main(run_file: Path, mode: str) -> None:
             before = row["response"]["retrieved_ids"]
             if now == before:
                 same += 1
-                mark = "uguale"
+                mark = "same"
             elif set(now) == set(before):
                 same_set += 1
-                mark = "stesse fonti, ordine diverso"
+                mark = "same sources, different order"
             else:
-                mark = f"DIVERSO: tolti {sorted(set(before) - set(now))}, nuovi {sorted(set(now) - set(before))}"
+                mark = f"DIFFERENT: removed {sorted(set(before) - set(now))}, added {sorted(set(now) - set(before))}"
             print(f"[{row['id']:<20}] {mark}")
     finally:
         await llm.close()
     total = sum(1 for r in rows if "response" in r)
-    print(f"\nIdentici {same}/{total}, stesse fonti in altro ordine {same_set}/{total}")
+    print(f"\nIdentical {same}/{total}, same sources in another order {same_set}/{total}")
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Confronta la ricerca con quella di una run salvata.")
-    parser.add_argument("run_file", type=Path, help="es. data/runs/rag_week3-lang_qwen2.5_7b.jsonl")
+    parser = argparse.ArgumentParser(description="Compare retrieval with the one recorded in a saved run.")
+    parser.add_argument("run_file", type=Path, help="e.g. data/runs/rag_week3-lang_qwen2.5_7b.jsonl")
     parser.add_argument("--mode", choices=["semantic", "hybrid"], default="semantic")
     args = parser.parse_args()
     asyncio.run(main(args.run_file, args.mode))

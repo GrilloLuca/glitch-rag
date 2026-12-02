@@ -22,7 +22,9 @@ class Settings(BaseSettings):
     embedding_batch_size: int = Field(default=32, gt=0)
     index_dir: Path = Path("data/index")
     docs_index_dir: Path = Path("data/index_docs")
+    search_backend: Literal["numpy", "qdrant"] = "numpy"
     qdrant_url: str = "http://localhost:6333"
+    qdrant_exact: bool = False
     llm_reasoning_effort: str | None = None
     judge_model: str | None = None
     judge_reasoning_effort: str | None = None

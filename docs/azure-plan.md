@@ -14,8 +14,8 @@ Everything that does not need Azure is built and tested locally first, at no cos
 - **`Dockerfile`** for the API: dependencies installed with `uv` from `uv.lock`, a small
   runtime image, no secrets or `data/` inside it, configuration only through environment
   variables. The same image is deployed to Container Apps in week 4.
-- **`docker-compose.yml`** with the API and **Qdrant** as a local vector database, with
-  its storage in a volume under `data/` (never committed).
+- **`compose.yaml`** with the API and **Qdrant** as a local vector database, with its
+  storage in a named Docker volume. The API waits for Qdrant's `/readyz` health check.
 - **Ollama stays native on the Mac.** The container reaches it at
   `http://host.docker.internal:11434/v1`. On macOS containers run in a VM with limited
   memory, and the 7B model needs about 5–6 GB.
@@ -30,6 +30,34 @@ Everything that does not need Azure is built and tested locally first, at no cos
 
 At the end of week 4 the same questions run against three search implementations:
 numpy, Qdrant and Azure AI Search.
+
+### Result (done 2026-12-02)
+
+- The API runs in a container (`python:3.12-slim`, dependencies from `uv.lock`, non-root
+  user); indexes and `.env` are mounted read-only, never copied into the image.
+- `scripts/load_qdrant.py` copies the existing bge-m3 vectors into Qdrant 1.19, in
+  collections named after the embedding model (`reviews-bge-m3`: 11,409 points;
+  `docs-bge-m3`: 44). No vector is recomputed.
+- `QdrantIndex` is the second `SearchIndex`; `SEARCH_BACKEND=qdrant` selects it. Hybrid
+  search is not available on Qdrant yet (no sparse vectors): `/ask` answers 400.
+- `scripts/compare_backends.py`, same query vectors on the 23 evaluation questions
+  (5 reviews and 3 documentation chunks each):
+
+| Qdrant mode | Identical to numpy | Differs only among equal scores | Differs |
+|---|---:|---:|---:|
+| Exact | 23 | 0 | 0 |
+| Approximate (HNSW) | 22 | 0 | 1 |
+
+  The largest score gap is 1.5e-7 (float32 rounding). HNSW missed one review at rank 5
+  (score 0.758; it returned the next best, 0.743). The documentation collection (44
+  points) has no HNSW index: Qdrant searches it exactly. The API uses exact search
+  (`QDRANT_EXACT=true`): at this size it costs milliseconds and keeps evaluations
+  comparable with numpy.
+- Ties are real: 1,895 of 11,409 reviews repeat the text of another one ("Bien"), with
+  identical vectors. Comparisons count a difference only when the scores differ.
+- The same question gave the same answer from the container with Qdrant and from the
+  laptop with numpy. Across days, Ollama's answer to the same prompt can change wording
+  (see Run 6 in `docs/rag.md`): compare retrieval exactly, answers with the evaluation.
 
 ## From local to Azure
 
@@ -114,7 +142,8 @@ hybrid with the semantic ranker is a different system and must be measured, not 
 End of week 3 (step 0, no Azure):
 
 1. Search protocol refactor, local only, tests green, evaluation unchanged (done).
-2. `Dockerfile`, `docker compose` with Qdrant, Qdrant search implementation, evaluation.
+2. `Dockerfile`, `docker compose` with Qdrant, Qdrant search implementation, evaluation
+   (done).
 
 Week 4:
 

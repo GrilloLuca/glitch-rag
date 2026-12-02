@@ -141,7 +141,9 @@ are sent as an SSE `error` event.
 - **Python 3.12**, [uv](https://docs.astral.sh/uv/), FastAPI, Pydantic, pydantic-settings
 - **Models** (local, via [Ollama](https://ollama.com)'s OpenAI-compatible API):
   `qwen2.5:7b` for generation, `bge-m3` for embeddings
-- **Search**: numpy (exact cosine similarity), `rank-bm25`, reciprocal rank fusion
+- **Search**: numpy (exact cosine similarity), `rank-bm25`, reciprocal rank fusion, or
+  [Qdrant](https://qdrant.tech) behind the same interface
+- **Containers**: Dockerfile and Docker Compose (API + Qdrant)
 - **Quality**: pytest with an injected fake model (no model calls in tests), Ruff
 
 The model provider sits behind one client class: any OpenAI-compatible endpoint works by
@@ -166,6 +168,29 @@ uv run fastapi dev app/main.py         # API on http://localhost:8000, docs at /
 
 `/chat`, `/chat/stream` and `/reviews/analyze` work straight away. `/ask` needs a search
 index built from your reviews (next section).
+
+### Run with Docker
+
+The API and Qdrant run in containers; Ollama stays on the host. Build the indexes first
+(next section), then:
+
+```bash
+docker compose up -d qdrant
+uv run python -m scripts.load_qdrant    # copies the existing vectors into Qdrant
+docker compose up --build               # API on http://localhost:8000, searching Qdrant
+```
+
+`data/` and `.env` are mounted read-only and never copied into the image. Search settings:
+
+| Setting | Default | |
+|---|---|---|
+| `SEARCH_BACKEND` | `numpy` | `numpy` (in memory) or `qdrant` |
+| `QDRANT_URL` | `http://localhost:6333` | `http://qdrant:6333` inside Compose |
+| `QDRANT_EXACT` | `false` | `true` searches every vector, like numpy; `false` uses Qdrant's HNSW index |
+
+`scripts/compare_backends.py` runs the evaluation questions on numpy and Qdrant (exact
+and approximate) and reports any difference in the retrieved sources. Hybrid search is
+available with numpy only.
 
 ## Using your own app's reviews
 
@@ -282,6 +307,7 @@ app/
   judge.py           faithfulness judge, claim verification and checks in code
   chunking.py        heading-aware chunking of the documentation
   search.py          search interface (SearchIndex) and in-memory keyword, semantic, hybrid index
+  qdrant_index.py    the same interface on Qdrant collections
   vector_index.py    normalisation and top-k by cosine similarity
   index_meta.py      embedding model and size recorded with each index, checked on load
   reviews_source.py  reading Play Console exports
@@ -290,6 +316,8 @@ evals/               RAG evaluation questions and manual faithfulness labels
 scripts/             indexing, search, analysis and evaluation
 tests/               pytest suite with a fake model
 docs/                evaluation logs from the example app
+Dockerfile           API image (uv, locked dependencies, non-root)
+compose.yaml         API + Qdrant, with a health check
 ```
 
 ## Data and privacy
@@ -311,5 +339,6 @@ environment variables, and the API never returns the key.
 - [x] Automated end-to-end evaluation of retrieval, citations and expected facts
 - [x] Larger question set (23 questions) and index metadata checks
 - [x] LLM-as-a-judge faithfulness, validated against manual labels (local judges fall short; to repeat with a Foundry model)
+- [x] Containers: API and Qdrant with Docker Compose, search backend chosen by configuration
 - [ ] Deployment on Azure ([plan](docs/azure-plan.md)): Foundry models, Azure AI Search, Container Apps with Managed Identity, Key Vault, monitoring and CI/CD
 - [ ] Agent with tools exposed over MCP (e.g. bug reports per feature), multi-agent orchestration and A2A

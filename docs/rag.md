@@ -521,6 +521,12 @@ with an AI assistant and accepted without a second review by hand.
 - **Retrieval is not perfectly repeatable.** Two of 23 questions retrieved a slightly
   different list (one chunk swapped, two reviews in reverse order): near ties in the
   query embeddings computed on CPU.
+- **Generation varies between Ollama sessions** (found on 2026-12-02). With the same
+  prompt, sources and model, the same question was answered with different wording on
+  two days, and identically three times within one session. The two runs above ran on
+  different days, so part of the 15 changed answers may be session noise rather than
+  the moved rule. Next: repeat one run after restarting Ollama, to measure how many
+  answers change when nothing changes.
 
 ## Next
 

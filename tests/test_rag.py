@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from app.llm import LLMUnavailableError
 from app.main import app, get_docs_search, get_search
 from app.rag import build_user_content, extract_citations
-from app.search import Hit
+from app.search import Hit, UnsupportedSearchModeError
 
 client = TestClient(app)
 
@@ -36,7 +36,7 @@ DOCS = [
 
 
 class FakeSearch:
-    """Implementa SearchIndex senza numpy: restituisce i primi k record."""
+    """Implements SearchIndex without numpy: returns the first k records."""
 
     def __init__(self, items: list[dict]) -> None:
         self.items = items
@@ -161,3 +161,17 @@ def test_extract_citations_removes_duplicates_and_keeps_order():
     assert [c.id for c in citations] == ["bbbbbbbbbbbb", "dddddddddddd", "aaaaaaaaaaaa"]
     assert [c.kind for c in citations] == ["review", "doc", "review"]
     assert invalid == []
+
+
+def test_ask_hybrid_on_an_index_without_it_returns_400(fake_llm, no_docs):
+    class SemanticOnly(FakeSearch):
+        async def hybrid(self, query, query_vector, k):
+            raise UnsupportedSearchModeError("Hybrid search is not available with Qdrant")
+
+    app.dependency_overrides[get_search] = lambda: SemanticOnly(REVIEWS)
+    try:
+        response = ask(mode="hybrid")
+    finally:
+        app.dependency_overrides.pop(get_search, None)
+    assert response.status_code == 400
+    assert "not available" in response.json()["detail"]

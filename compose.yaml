@@ -8,10 +8,16 @@ services:
       - ./data:/app/data:ro
       - ./.env:/app/.env:ro
     environment:
-      # Dentro il container "localhost" è il container: Ollama gira sul Mac.
+      # Inside the container "localhost" is the container itself: Ollama runs on the host.
       LLM_BASE_URL: http://host.docker.internal:11434/v1
+      SEARCH_BACKEND: qdrant
+      # On the compose network Qdrant is reached by its service name.
+      QDRANT_URL: http://qdrant:6333
+      # Exact search: identical to numpy at this size (scripts/compare_backends.py).
+      QDRANT_EXACT: "true"
     depends_on:
-      - qdrant
+      qdrant:
+        condition: service_healthy
 
   qdrant:
     image: qdrant/qdrant:v1.19.0
@@ -19,6 +25,13 @@ services:
       - "6333:6333"
     volumes:
       - qdrant_data:/qdrant/storage
+    healthcheck:
+      # The image has no curl: bash opens the TCP connection and asks /readyz.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6333 && printf 'GET /readyz HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
 
 volumes:
   qdrant_data:
