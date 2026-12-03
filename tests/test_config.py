@@ -45,3 +45,26 @@ def test_log_level_verbose_rejected():
 def test_log_level_accepts_valid_values(level):
     settings = Settings(llm_api_key="x", log_level=level, _env_file=None)
     assert settings.log_level == level
+
+
+def test_embeddings_use_the_chat_endpoint_by_default():
+    from app.llm import LLMClient
+
+    llm = LLMClient(Settings(llm_api_key="x", _env_file=None))
+    assert llm._embedding_client is llm._client
+
+
+def test_embeddings_can_use_another_endpoint_and_key():
+    from app.llm import LLMClient
+
+    settings = Settings(
+        llm_api_key="gemini-key",
+        llm_base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
+        embedding_base_url="http://localhost:11434/v1",
+        embedding_api_key="ollama",
+        _env_file=None,
+    )
+    llm = LLMClient(settings)
+    assert llm._embedding_client.base_url.host == "localhost"
+    assert llm._embedding_client.api_key == "ollama"
+    assert llm._client.base_url.host == "generativelanguage.googleapis.com"

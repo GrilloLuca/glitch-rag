@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(default=30.0, gt=0)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     embedding_model: str = "bge-m3"
+    # Embeddings may come from another provider than chat (e.g. Gemini chat, bge-m3 on
+    # Ollama). When unset they use the chat endpoint and key.
+    embedding_base_url: str | None = None
+    embedding_api_key: SecretStr | None = None
     embedding_batch_size: int = Field(default=32, gt=0)
     index_dir: Path = Path("data/index")
     docs_index_dir: Path = Path("data/index_docs")

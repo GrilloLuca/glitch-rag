@@ -62,6 +62,16 @@ class LLMClient:
             timeout=settings.llm_timeout_seconds,
             max_retries=1,
         )
+        if settings.embedding_base_url is None:
+            self._embedding_client = self._client
+        else:
+            key = settings.embedding_api_key or settings.llm_api_key
+            self._embedding_client = AsyncOpenAI(
+                base_url=settings.embedding_base_url,
+                api_key=key.get_secret_value(),
+                timeout=settings.llm_timeout_seconds,
+                max_retries=1,
+            )
         self._embedding_model = settings.embedding_model
         self._app_description = settings.app_description
         self._chat_system_prompt = CHAT_SYSTEM_PROMPT.format(
@@ -125,13 +135,15 @@ class LLMClient:
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
         with translate_errors():
-            response = await self._client.embeddings.create(
+            response = await self._embedding_client.embeddings.create(
                 model=self._embedding_model, input=texts
             )
         return [item.embedding for item in sorted(response.data, key=lambda d: d.index)]
 
     async def close(self) -> None:
         await self._client.close()
+        if self._embedding_client is not self._client:
+            await self._embedding_client.close()
 
     async def complete_text(
         self, system_prompt: str, user_content: str, temperature: float = 0.2
