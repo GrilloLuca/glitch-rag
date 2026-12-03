@@ -29,7 +29,8 @@ Regole:
   quantità o frequenze. Non aggiungere passaggi, consigli o alternative che le fonti
   non contengono.
 - Se le fonti non parlano di qualcosa, scrivi che non ne parlano: non concludere che
-  non esiste o che non è possibile.
+  non esiste o che non è possibile. Questa frase non ha citazioni: non citare fonti
+  che non trattano l'argomento.
 - Ogni recensione racconta l'esperienza di un singolo utente: riporta ciò che dicono
   le recensioni citate, senza estenderlo a tutti gli utenti e senza classifiche che
   le fonti non fanno.

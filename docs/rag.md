@@ -534,3 +534,96 @@ The remaining errors are details the 7B changes despite the rules. Further rules
 tune the prompt to these 23 questions. The next lever is a stronger model: week 4 runs
 the same questions and labels on Azure.
 
+
+
+# Run 7 – A hosted model: `gemini-3.5-flash-lite` (2026-12-03)
+
+Same 23 questions, same prompt (the "language rule first" prompt of Run 6), same
+retrieval (bge-m3 on Ollama, numpy index, semantic mode). Only the chat model changes:
+`gemini-3.5-flash-lite` through Gemini's OpenAI-compatible endpoint, with
+`LLM_REASONING_EFFORT=low`. Answers in `data/runs/rag_week4-gemini_gemini-3.5-flash-lite.jsonl`.
+
+Setup notes:
+
+- `gemini-2.5-flash` is no longer served to new accounts (HTTP 404).
+- Gemini 3 models reject `reasoning_effort: none` with HTTP 400 ("invalid argument");
+  `low` works. The local `qwen3:8b` setting cannot be carried over.
+
+| | `qwen2.5:7b` (Run 6) | `gemini-3.5-flash-lite` |
+|---|---:|---:|
+| Faithful | 14 | **21** |
+| Partly faithful | 7 | 2 |
+| Unfaithful | 2 | 0 |
+| Facts included | 21/27 | **27/27** |
+| Cites expected doc | 11/12 | 12/12 |
+| Answered with citations | 17/18 | 18/18 |
+| Correct declines (metric) | 5/5 | 1/5 |
+| Correct declines (by content) | 5/5 | 5/5 |
+| Invented citations | 0 | 0 |
+| Seconds per question | 68 | 0.9 |
+
+Faithfulness labels use the definitions of Run 5. They were drafted with an AI assistant
+and accepted on review without changes (`data/runs/week4-gemini_labels_draft.json`,
+review sheet in `data/runs/week4-gemini_da_giudicare.md`).
+
+## What changed
+
+- **Every error that Run 6 never fixed is gone**: freezes while editing are no longer
+  reported as freezes while saving; Restore Purchases is on the Premium screen; the VHS
+  crash happens "sometimes"; no invented effect names in the praise question; the lag
+  and the "no problems" review are attributed to the right reviews; the 1280-pixel limit
+  is given for Datamosh only.
+- **More complete answers**: all 27 expected facts, where the rules of Run 6 had cost
+  completeness on the 7B.
+- **Remaining errors** (both partial): a decline that misses a cited review complaining
+  that the language cannot be changed; a 5-star review ("VHS EFFECT DOESNT LIKE VHS")
+  turned into a complaint that the effect does not work.
+
+## The decline metric breaks again
+
+Four of the five unanswerable questions are declined correctly ("the sources do not
+cover…") but cite all 8 retrieved sources, so the metric "decline = no citations"
+scores them as failures. This is the same break seen with `qwen3:8b` in Run 4: the proxy
+held for the 7B only.
+
+## Findings
+
+- **A stronger model fixes what prompt rules could not**, at the same prompt: 21
+  faithful answers against 14, no unfaithful answers, and no loss of completeness.
+- **About 75 times faster** than the 7B on the laptop CPU.
+- One run on 23 questions: the direction is clear, the exact size would need a repeat
+  run.
+
+## A prompt rule: no citations for "the sources do not cover it"
+
+The rule about missing information gained one sentence: "this sentence has no
+citations: do not cite sources that do not cover the topic". Run
+`week4-gemini-nocite`, same model, retrieval and questions.
+
+| | `week4-gemini` | `week4-gemini-nocite` |
+|---|---:|---:|
+| Faithful | 21 | **22** |
+| Partly faithful | 2 | 1 |
+| Unfaithful | 0 | 0 |
+| Facts included | 27/27 | 27/27 |
+| Cites expected doc | 12/12 | 12/12 |
+| Answered with citations | 18/18 | 18/18 |
+| Correct declines (metric) | 1/5 | **5/5** |
+| Seconds per question | 0.9 | 1.0 |
+
+Labels for the 22 changed answers were drafted with an AI assistant and accepted on
+review without changes (`data/runs/week4-gemini-nocite_labels_draft.json`, review sheet
+in `data/runs/week4-gemini-nocite_da_giudicare.md`).
+
+- **The declines lose their citations**: all five unanswerable questions now say
+  "the sources do not cover…" with no sources, so the existing metric scores them right.
+- **The rule also applies inside answers**: `freeze-on-save` and `app-stability` no
+  longer cite unrelated documentation to say that the documentation is silent.
+- **22 of 23 answers changed wording** (retrieval identical): even with a hosted model,
+  one added sentence rewrites almost every answer. The quality held.
+- The VHS review is now reported literally. `app-language` still says the sources are
+  silent, though a retrieved review complains that the language cannot be changed.
+
+## Next
+
+1. Week 4 on Azure: compare with a Foundry model on the same labels.
