@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +23,13 @@ class Settings(BaseSettings):
     # Ollama). When unset they use the chat endpoint and key.
     embedding_base_url: str | None = None
     embedding_api_key: SecretStr | None = None
+    # Output size for models that support it (e.g. 1536 for gemini-embedding-2).
+    embedding_dimensions: int | None = Field(default=None, gt=0)
+    # Asymmetric models want different text for queries and documents, e.g. for
+    # gemini-embedding-2: "task: search result | query: {text}" and
+    # "title: {title} | text: {text}". The defaults reproduce the bge-m3 indexes.
+    embedding_query_template: str = "{text}"
+    embedding_document_template: str | None = None
     embedding_batch_size: int = Field(default=32, gt=0)
     index_dir: Path = Path("data/index")
     docs_index_dir: Path = Path("data/index_docs")
@@ -32,6 +39,18 @@ class Settings(BaseSettings):
     llm_reasoning_effort: str | None = None
     judge_model: str | None = None
     judge_reasoning_effort: str | None = None
+
+    @field_validator(
+        "embedding_base_url",
+        "embedding_api_key",
+        "embedding_dimensions",
+        "embedding_document_template",
+        mode="before",
+    )
+    @classmethod
+    def empty_means_unset(cls, value):
+        """EMBEDDING_BASE_URL= on the command line switches an option off, as if unset."""
+        return None if value == "" else value
 
 
 @lru_cache

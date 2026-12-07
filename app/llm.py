@@ -1,7 +1,13 @@
 from collections.abc import AsyncIterator
 from contextlib import contextmanager
 
-from openai import APIConnectionError, APIStatusError, APITimeoutError, AsyncOpenAI
+from openai import (
+    APIConnectionError,
+    APIStatusError,
+    APITimeoutError,
+    AsyncOpenAI,
+    RateLimitError,
+)
 
 from app.config import Settings
 
@@ -28,6 +34,10 @@ class LLMInvalidOutputError(LLMError):
     """The model answered in an invalid format."""
 
 
+class LLMRateLimitError(LLMError):
+    """The provider refused the request because of its rate limits; retry later."""
+
+
 @contextmanager
 def translate_errors():
     try:
@@ -36,8 +46,18 @@ def translate_errors():
         raise LLMTimeoutError("The model did not answer in time") from e
     except APIConnectionError as e:
         raise LLMUnavailableError("Cannot reach the model") from e
+    except RateLimitError as e:
+        raise LLMRateLimitError("The provider's rate limit was exceeded") from e
     except APIStatusError as e:
         raise LLMError(f"Provider error: HTTP {e.status_code}") from e
+
+
+def format_document(template: str | None, text: str, title: str | None = None) -> str:
+    """Text to embed for a document. Without a template: the title, a blank line and the
+    text, as the bge-m3 indexes were built; with one, "none" stands for a missing title."""
+    if template is None:
+        return f"{title}\n\n{text}" if title else text
+    return template.format(title=title or "none", text=text)
 
 
 def text_messages(system_prompt: str, user_content: str) -> list[dict]:
@@ -73,6 +93,13 @@ class LLMClient:
                 max_retries=1,
             )
         self._embedding_model = settings.embedding_model
+        self._embedding_options = (
+            {"dimensions": settings.embedding_dimensions}
+            if settings.embedding_dimensions
+            else {}
+        )
+        self._query_template = settings.embedding_query_template
+        self._document_template = settings.embedding_document_template
         self._app_description = settings.app_description
         self._chat_system_prompt = CHAT_SYSTEM_PROMPT.format(
             app=settings.app_description
@@ -136,9 +163,29 @@ class LLMClient:
     async def embed(self, texts: list[str]) -> list[list[float]]:
         with translate_errors():
             response = await self._embedding_client.embeddings.create(
-                model=self._embedding_model, input=texts
+                model=self._embedding_model, input=texts, **self._embedding_options
             )
-        return [item.embedding for item in sorted(response.data, key=lambda d: d.index)]
+        items = response.data
+        # OpenAI fills index on every item; Gemini's compatible endpoint may leave it
+        # empty and relies on the order of the response.
+        if all(item.index is not None for item in items):
+            items = sorted(items, key=lambda d: d.index)
+        if len(items) != len(texts):
+            raise LLMInvalidOutputError(
+                f"{len(items)} embeddings returned for {len(texts)} texts"
+            )
+        return [item.embedding for item in items]
+
+    async def embed_queries(self, queries: list[str]) -> list[list[float]]:
+        return await self.embed([self._query_template.format(text=q) for q in queries])
+
+    async def embed_documents(
+        self, texts: list[str], titles: list[str | None] | None = None
+    ) -> list[list[float]]:
+        titles = titles or [None] * len(texts)
+        return await self.embed(
+            [format_document(self._document_template, t, title) for t, title in zip(texts, titles)]
+        )
 
     async def close(self) -> None:
         await self._client.close()

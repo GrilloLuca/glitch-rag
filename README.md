@@ -140,7 +140,9 @@ are sent as an SSE `error` event.
 
 - **Python 3.12**, [uv](https://docs.astral.sh/uv/), FastAPI, Pydantic, pydantic-settings
 - **Models** (local, via [Ollama](https://ollama.com)'s OpenAI-compatible API):
-  `qwen2.5:7b` for generation, `bge-m3` for embeddings
+  `qwen2.5:7b` for generation, `bge-m3` for embeddings; or hosted, through Gemini's
+  OpenAI-compatible endpoint (`gemini-3.5-flash-lite`, `gemini-embedding-2`), with chat and
+  embeddings on separate endpoints if needed
 - **Search**: numpy (exact cosine similarity), `rank-bm25`, reciprocal rank fusion, or
   [Qdrant](https://qdrant.tech) behind the same interface
 - **Containers**: Dockerfile and Docker Compose (API + Qdrant)

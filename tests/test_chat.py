@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from app.llm import LLMTimeoutError, LLMUnavailableError
+from app.llm import LLMRateLimitError, LLMTimeoutError, LLMUnavailableError
 from app.main import app
 
 client = TestClient(app)
@@ -35,3 +35,9 @@ def test_chat_llm_timeout(fake_llm):
     fake_llm.error = LLMTimeoutError("slow")
     response = client.post("/chat", json={"message": "Ciao"})
     assert response.status_code == 504
+
+
+def test_chat_llm_rate_limited(fake_llm):
+    fake_llm.error = LLMRateLimitError("too many requests")
+    response = client.post("/chat", json={"message": "Ciao"})
+    assert response.status_code == 429

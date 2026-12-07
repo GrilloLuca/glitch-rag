@@ -20,13 +20,15 @@ async def main(src_dir: Path) -> None:
         for path in sorted(src_dir.glob("*.md"))
         for chunk in chunk_markdown(path.read_text(encoding="utf-8"), path.name)
     ]
-    print(f"{len(chunks)} chunk da {src_dir}")
+    print(f"{len(chunks)} chunks from {src_dir}")
     for c in chunks:
-        print(f"  {c.id}  {c.source:<22} {c.section[:60]}  ({len(c.text)} car.)")
+        print(f"  {c.id}  {c.source:<22} {c.section[:60]}  ({len(c.text)} chars)")
 
     llm = LLMClient(settings)
     try:
-        vectors = await llm.embed([f"{c.section}\n\n{c.text}" for c in chunks])
+        vectors = await llm.embed_documents(
+            [c.text for c in chunks], titles=[c.section for c in chunks]
+        )
     finally:
         await llm.close()
 
@@ -41,7 +43,7 @@ async def main(src_dir: Path) -> None:
 
     write_index_meta(out, settings.embedding_model, count=matrix.shape[0], dimensions=matrix.shape[1])
 
-    print(f"Indice salvato in {out}")
+    print(f"Index saved in {out}")
 
 
 if __name__ == "__main__":

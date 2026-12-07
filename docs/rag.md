@@ -627,3 +627,81 @@ in `data/runs/week4-gemini-nocite_da_giudicare.md`).
 ## Next
 
 1. Week 4 on Azure: compare with a Foundry model on the same labels.
+
+# Run 8 – Hosted embeddings: `gemini-embedding-2` (2026-12-07)
+
+Same 23 questions, same chat model (`gemini-3.5-flash-lite`) and prompt as
+`week4-gemini-nocite` in Run 7. Only retrieval changes: both indexes rebuilt with
+`gemini-embedding-2` at 1536 dimensions (`data/index_gemini`, `data/index_docs_gemini`),
+replacing bge-m3. A deployed service cannot reach bge-m3 on the laptop, so this is the
+step before Cloud Run.
+
+## Setup
+
+- **Asymmetric prefixes.** The model expects queries as
+  `task: search result | query: {text}` and documents as `title: {title} | text: {text}`
+  ("title: none" for reviews; the section path for documentation chunks). On one query
+  and one review that answers it, the prefixes raised the cosine from 0.813 to 0.850.
+  Three settings carry them (`EMBEDDING_QUERY_TEMPLATE`, `EMBEDDING_DOCUMENT_TEMPLATE`,
+  `EMBEDDING_DIMENSIONS`); their defaults send bge-m3 exactly the text it got before.
+- **Cost and limits.** About 270,000 tokens for both indexes, about $0.05. The paid tier
+  allows 3,000 texts per minute for this model: the build waits and resends a batch on
+  HTTP 429, and took 233 s for 11,692 reviews.
+- **Gemini's compatible endpoint can return embeddings without an `index`.** The client
+  now keeps the response order in that case, and fails if the number of vectors differs
+  from the number of texts.
+
+## Results
+
+| | bge-m3 (`week4-gemini-nocite`) | `gemini-embedding-2` |
+|---|---:|---:|
+| Doc hit@3 | 12/12 | 12/12 |
+| Cites expected doc | 12/12 | 12/12 |
+| Correct declines | 5/5 | 5/5 |
+| Facts included | 27/27 | 24/27 |
+| Faithful / partly / not | 22 / 1 / 0 | 20 / 3 / 0 |
+| Invented citations | 0 | 0 |
+| Seconds per question | 1.0 | 1.1 |
+
+The right documentation chunk stays in the top 3 for every how-to question, but the top
+3 are in the same order for only 3 of 23 questions, and on average only 1.8 of the 5
+retrieved reviews are the same. 19 of 23 answers changed. Labels for the changed answers
+were drafted with an AI assistant (`data/runs/week4-gemini-emb_da_giudicare.md`).
+
+## Better sources for specific questions
+
+- **Freezes while saving**: for the first time a retrieved review reports crashes while
+  saving videos. With bge-m3 the closest review was about freezes while editing, which
+  every model since week 3 reported as an answer to the question.
+- **Purchases after a new phone**: five reviews with exactly that problem, where bge-m3
+  found more general ones.
+- **Ads, Datamosh problems**: more relevant complaints, including a new one about camera
+  permissions.
+
+## Worse sources for general questions: the language of the query
+
+For short, general questions the new model prefers reviews in the language of the
+question. "Which effects are praised?" retrieves five Italian reviews ("Ottimi effetti")
+where bge-m3 retrieved reviews in three languages; "is the app stable?" retrieves Italian
+reviews that praise the app without mentioning stability, and loses the review about
+lags (fact missing). "What problems does VHS have?" loses the 2025 report that the effect
+is not saved. The reviews are mostly English with many smaller languages: bge-m3 matched
+meaning across languages, the new model also matches the language itself.
+
+## Findings
+
+- **Hosted embeddings keep the documentation retrieval** (12/12) and change review
+  retrieval almost completely. Faithfulness stays high: no unfaithful answer.
+- **Specific questions gain, general ones lose.** The difference of two partly faithful
+  answers is within what one run on 23 questions can show; the change in sources is
+  clearer than the change in labels.
+- Not yet checked live: that the refactoring left bge-m3 retrieval unchanged
+  (`compare_retrieval` needs Ollama). Unit tests cover the text sent to bge-m3.
+
+## Next
+
+1. Cloud Run with `gemini-embedding-2`: the index in Cloud Storage, the key in Secret
+   Manager.
+2. Experiments on the language effect: query translated into English before retrieval,
+   or `gemini-embedding-001`, on the same labels.
+

@@ -125,7 +125,7 @@ async def retrieve(
     request: AskRequest,
 ) -> tuple[list[dict], list[dict]]:
     """The sources for a question: (documentation chunks, reviews)."""
-    [raw] = await llm.embed([request.question])
+    [raw] = await llm.embed_queries([request.question])
     vector = normalize(np.array([raw], dtype=np.float32))[0]
 
     if request.mode == "hybrid":

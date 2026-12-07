@@ -42,7 +42,7 @@ async def main(questions_file: Path) -> None:
 
     llm = LLMClient(settings)
     try:
-        raw = await llm.embed([q.question for q in questions])
+        raw = await llm.embed_queries([q.question for q in questions])
     finally:
         await llm.close()
     vectors = normalize(np.array(raw, dtype=np.float32))

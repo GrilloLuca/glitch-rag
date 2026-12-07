@@ -15,6 +15,7 @@ from app.llm import (
     LLMClient,
     LLMError,
     LLMInvalidOutputError,
+    LLMRateLimitError,
     LLMTimeoutError,
     LLMUnavailableError,
 )
@@ -84,6 +85,7 @@ LLM_ERROR_RESPONSES: dict[type[LLMError], tuple[int, str]] = {
     LLMTimeoutError: (504, "LLM timeout"),
     LLMUnavailableError: (503, "LLM unavailable"),
     LLMInvalidOutputError: (502, "LLM returned invalid output"),
+    LLMRateLimitError: (429, "LLM rate limit exceeded, retry later"),
 }
 
 

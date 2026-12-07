@@ -43,7 +43,14 @@ class FakeLLM:
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
         self.embed_calls += 1
+        self.last_embedded = texts
         return [self.embedding for _ in texts]
+
+    async def embed_queries(self, queries: list[str]) -> list[list[float]]:
+        return await self.embed(queries)
+
+    async def embed_documents(self, texts, titles=None) -> list[list[float]]:
+        return await self.embed(texts)
 
     async def complete_text(
         self, system_prompt: str, user_content: str, temperature: float = 0.2

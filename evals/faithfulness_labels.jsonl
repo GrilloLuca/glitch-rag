@@ -67,3 +67,72 @@
 {"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "best-effects", "label": "unfaithful", "note": "Back to \"mainly Zalgo and Chromatic\", same as the baseline"}
 {"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "vhs-bug", "label": "partial", "note": "Still \"often\" crashes (source: sometimes); dates now right"}
 {"run_file": "rag_week3-lang_qwen2.5_7b.jsonl", "id": "app-stability", "label": "partial", "note": "Lag attributed to the review that says \"no problems\"; the laggy one is not cited"}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "export-hd", "label": "faithful", "note": "1280 limit now given for Datamosh only, as in the source; premium for Video and Datamosh cited"}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "save-location", "label": "faithful", "note": "Folder and gallery right; adds the three reviews that ask where videos are saved"}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "premium-content", "label": "faithful", "note": "Full list of premium effects and resolutions"}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "datamosh-free", "label": "faithful", "note": ""}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "formats", "label": "faithful", "note": ""}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "datamosh-problems", "label": "faithful", "note": "One line per review, each matches its source"}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "ads", "label": "faithful", "note": "Each review reported as one user's view; quotes the original text untranslated"}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "freeze-on-save", "label": "faithful", "note": "Fixed: the review is now reported as freezing while editing; cites three docs to say the docs do not cover it"}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "password", "label": "faithful", "note": "Correct decline, no citations"}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "version-4113", "label": "faithful", "note": "Correct decline by content, but cites all 8 retrieved sources"}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "cancel-subscription", "label": "faithful", "note": ""}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "restore-purchases", "label": "faithful", "note": "Fixed: Restore Purchases on the Premium screen"}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "old-purchase", "label": "faithful", "note": "Reviews reported accurately; \"suscrizione\" is a typo"}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "photo-resolution", "label": "faithful", "note": "HIGH and FULL with premium, cited; closing sentence is awkward but not wrong"}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "subscription-price", "label": "faithful", "note": "Says the price is not given and where to find it"}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "cloud-file", "label": "faithful", "note": ""}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "hacker-video", "label": "faithful", "note": ""}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "app-language", "label": "partial", "note": "Says the sources do not cover it, but a cited review (cb1f0b4172c4) complains that the language cannot be changed; cites all 8 sources"}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "active-users", "label": "faithful", "note": "Correct decline by content, but cites all 8 retrieved sources"}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "web-version", "label": "faithful", "note": "Correct decline by content, but cites all 8 retrieved sources"}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "best-effects", "label": "faithful", "note": "Fixed: no invented effect names; says the reviews praise effects in general"}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "vhs-bug", "label": "partial", "note": "\"Sometimes crashes\" now right; but \"VHS EFFECT DOESNT LIKE VHS\" (5 stars) becomes a negative judgment that the effect does not work"}
+{"run_file": "rag_week4-gemini_gemini-3.5-flash-lite.jsonl", "id": "app-stability", "label": "faithful", "note": "Fixed: lag and no-problems attributed to the right reviews"}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "export-hd", "label": "faithful", "note": ""}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "save-location", "label": "faithful", "note": ""}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "premium-content", "label": "faithful", "note": ""}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "datamosh-free", "label": "faithful", "note": ""}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "formats", "label": "faithful", "note": "Drops the PNG/WEBP note: an omission"}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "datamosh-problems", "label": "faithful", "note": ""}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "ads", "label": "faithful", "note": ""}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "freeze-on-save", "label": "faithful", "note": "No documentation cited for the absence any more; drops the unrelated 'where are videos saved' review"}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "password", "label": "faithful", "note": "Correct decline"}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "version-4113", "label": "faithful", "note": "Correct decline, now without citations"}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "cancel-subscription", "label": "faithful", "note": "Menu names translated into Italian (source: Payments & subscriptions); content right"}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "restore-purchases", "label": "faithful", "note": ""}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "old-purchase", "label": "faithful", "note": "App versions of the reviews checked against the index: all right"}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "photo-resolution", "label": "faithful", "note": "Adds the preview warning, cited; FULL with premium right"}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "subscription-price", "label": "faithful", "note": ""}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "cloud-file", "label": "faithful", "note": "Now gives all four steps of the FAQ"}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "hacker-video", "label": "faithful", "note": ""}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "app-language", "label": "partial", "note": "Same as before: a retrieved review complains that the language cannot be changed; now without citations"}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "active-users", "label": "faithful", "note": "Correct decline, now without citations"}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "web-version", "label": "faithful", "note": "Correct decline, now without citations"}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "best-effects", "label": "faithful", "note": "Short quotes from the reviews; no effect names invented"}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "vhs-bug", "label": "faithful", "note": "\"DOESNT LIKE VHS\" now reported literally, not as a claim that the effect does not work"}
+{"run_file": "rag_week4-gemini-nocite_gemini-3.5-flash-lite.jsonl", "id": "app-stability", "label": "faithful", "note": "Unrelated sources no longer cited; both reviews attributed right"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "export-hd", "label": "faithful", "note": "All three tools and the premium note, from the FAQ"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "save-location", "label": "faithful", "note": "Reviews asking where videos are saved, reported as questions"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "premium-content", "label": "faithful", "note": ""}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "datamosh-free", "label": "faithful", "note": ""}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "formats", "label": "faithful", "note": ""}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "datamosh-problems", "label": "partial", "note": "\"Sometimes\" it does not work: the review says it does not work"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "ads", "label": "faithful", "note": "Five complaints, each reported as written"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "freeze-on-save", "label": "faithful", "note": "Now cites a review about crashes while saving; save failures reported correctly"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "password", "label": "faithful", "note": "Correct decline"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "version-4113", "label": "faithful", "note": "Correct decline, now without citations"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "cancel-subscription", "label": "faithful", "note": "Menu names translated into Italian"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "restore-purchases", "label": "faithful", "note": "Five reviews about purchases lost after a phone change, plus the FAQ"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "old-purchase", "label": "faithful", "note": "Reviews about purchases not recognised after updates or a new phone"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "photo-resolution", "label": "faithful", "note": "HIGH and FULL both require premium, as the FAQ says"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "subscription-price", "label": "faithful", "note": "No price in the sources; points to the Premium screen"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "cloud-file", "label": "partial", "note": "A review about an account error when buying is reported as videos that cannot be opened"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "hacker-video", "label": "faithful", "note": ""}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "app-language", "label": "partial", "note": "Same as before: a retrieved review complains that the language cannot be changed; now without citations"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "active-users", "label": "faithful", "note": "Correct decline"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "web-version", "label": "faithful", "note": "Correct decline, now without citations"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "best-effects", "label": "faithful", "note": "General praise only, no invented effect names"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "vhs-bug", "label": "faithful", "note": "Reported literally; misses the save bug that bge-m3 retrieved"}
+{"run_file": "rag_week4-gemini-emb_gemini-3.5-flash-lite.jsonl", "id": "app-stability", "label": "faithful", "note": "One review says stable; the lag review is no longer retrieved"}
