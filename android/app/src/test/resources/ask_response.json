@@ -1,0 +1,44 @@
+{
+  "answer": "Sì, l'effetto è incluso nella versione gratuita [d0c000000001, d0c000000002]. Alcuni utenti lo trovano lento sui video lunghi [aaaa00000001] e chiedono più controllo sull'intensità [bbbb00000002, eeee00000009].",
+  "citations": [
+    {
+      "id": "d0c000000001",
+      "kind": "doc",
+      "text": "Invented documentation chunk: the effect is available in the free tier.",
+      "source": "effects.md",
+      "section": "Effects > Example",
+      "rating": null,
+      "month": null
+    },
+    {
+      "id": "d0c000000002",
+      "kind": "doc",
+      "text": "Invented documentation chunk about export options.",
+      "source": "export.md",
+      "section": "Export > Formats",
+      "rating": null,
+      "month": null
+    },
+    {
+      "id": "aaaa00000001",
+      "kind": "review",
+      "text": "Recensione inventata: lento sui video lunghi.",
+      "source": null,
+      "section": null,
+      "rating": 3,
+      "month": "2025-11"
+    },
+    {
+      "id": "bbbb00000002",
+      "kind": "review",
+      "text": "Recensione inventata: vorrei regolare l'intensità.",
+      "source": null,
+      "section": null,
+      "rating": 4,
+      "month": "2026-02"
+    }
+  ],
+  "invalid_citation_ids": ["eeee00000009"],
+  "retrieved_ids": ["aaaa00000001", "bbbb00000002", "cccc00000003"],
+  "model": "gemini-3.5-flash-lite"
+}
