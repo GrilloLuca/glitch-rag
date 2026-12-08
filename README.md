@@ -238,15 +238,16 @@ gcloud run deploy glitch-rag --image="$IMAGE" --region=europe-west1 \
   --add-volume-mount=volume=indexes,mount-path=/app/data \
   --set-secrets=LLM_API_KEY=gemini-api-key:latest \
   --env-vars-file=deploy/cloudrun.env.yaml \
-  --port=8000 --memory=1Gi --min-instances=0 --max-instances=2 \
-  --no-allow-unauthenticated
+  --port=8000 --memory=1Gi --min-instances=0 --max-instances=1 \
+  --allow-unauthenticated
 ```
 
-The service is private: it answers only requests that carry an identity token of someone
-allowed to invoke it.
+The service is public, with the protections described in [Public demo](#public-demo). To
+keep it private instead, deploy with `--no-allow-unauthenticated` and `PUBLIC_MODE=false`:
+it then answers only requests that carry an identity token of someone allowed to invoke it.
 
 ```bash
-curl -s -X POST "$SERVICE_URL/ask" -H "Authorization: Bearer $(gcloud auth print-identity-token)" \
+curl -s -X POST "$SERVICE_URL/ask" \
   -H "Content-Type: application/json" -d '{"question": "Is Datamosh free?"}'
 ```
 
@@ -271,6 +272,9 @@ The client address is the last `X-Forwarded-For` entry, the one Google's front e
 Counters are kept in memory, so they are exact with `--max-instances=1` and restart from
 zero with the instance; the prepaid model credits, with auto-reload off, remain the hard
 spending cap.
+
+Opened on 2026-12-08 and checked from outside: `/chat` answers `404`, the sixth question
+within a minute `429`, and a forged `X-Forwarded-For` header still gets `429`.
 
 ## Using your own app's reviews
 

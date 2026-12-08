@@ -18,17 +18,17 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // The public demo on Cloud Run. To try a local API instead:
+        // ./gradlew installDebug -PglitchRagBaseUrl=http://127.0.0.1:8000
+        // with `adb reverse tcp:8000 tcp:8000` (cleartext to 127.0.0.1 is allowed in debug only).
+        val baseUrl = providers.gradleProperty("glitchRagBaseUrl")
+            .getOrElse("https://glitch-rag-74599563771.europe-west1.run.app")
+        buildConfigField("String", "API_BASE_URL", "\"$baseUrl\"")
     }
 
     buildTypes {
-        debug {
-            // `adb reverse tcp:8080 tcp:8080` forwards the device's port 8080 to the Mac's gcloud proxy
-            // (works for emulators and USB/Wi-Fi devices alike).
-            buildConfigField("String", "API_BASE_URL", "\"http://127.0.0.1:8080\"")
-        }
         release {
-            // TODO: public demo URL, once the service has a protection in front of it.
-            buildConfigField("String", "API_BASE_URL", "\"https://glitch-rag.invalid\"")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

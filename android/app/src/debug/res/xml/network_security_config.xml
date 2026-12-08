@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cleartext only towards the device's own loopback, which adb reverse forwards to the Mac's gcloud proxy. -->
+<!-- Cleartext only towards the device's own loopback, which adb reverse forwards to an API on the Mac. -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">127.0.0.1</domain>
