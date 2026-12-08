@@ -37,6 +37,11 @@ class Settings(BaseSettings):
     qdrant_url: str = "http://localhost:6333"
     qdrant_exact: bool = False
     llm_reasoning_effort: str | None = None
+    # Public deployment: endpoints other than /ask are turned off and /ask is rate limited.
+    public_mode: bool = False
+    ask_limit_per_minute: int = Field(default=5, gt=0)
+    ask_limit_per_day: int = Field(default=50, gt=0)
+    ask_limit_global_per_day: int = Field(default=500, gt=0)
     judge_model: str | None = None
     judge_reasoning_effort: str | None = None
 

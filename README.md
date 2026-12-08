@@ -253,6 +253,25 @@ curl -s -X POST "$SERVICE_URL/ask" -H "Authorization: Bearer $(gcloud auth print
 Deployed on 2026-12-08: same retrieved sources as the laptop run on the same question,
 about 1.4 s per answer, no cost while idle (`--min-instances=0`).
 
+#### Public demo
+
+With `PUBLIC_MODE=true` the service can be opened to everyone
+(`--allow-unauthenticated`). Only `/ask`, `/info` and `/health` stay available; the other
+endpoints answer `404`, so the service is not a free gateway to the model. `/ask` is
+rate limited, and over a limit it answers `429` with a `Retry-After` header:
+
+| Setting | Default | |
+|---|---|---|
+| `PUBLIC_MODE` | `false` | `true` turns off the endpoints outside the demo and applies the limits below |
+| `ASK_LIMIT_PER_MINUTE` | `5` | questions per client address per minute |
+| `ASK_LIMIT_PER_DAY` | `50` | questions per client address per day |
+| `ASK_LIMIT_GLOBAL_PER_DAY` | `500` | questions from all clients together per day |
+
+The client address is the last `X-Forwarded-For` entry, the one Google's front end adds.
+Counters are kept in memory, so they are exact with `--max-instances=1` and restart from
+zero with the instance; the prepaid model credits, with auto-reload off, remain the hard
+spending cap.
+
 ## Using your own app's reviews
 
 ### 1. Export the reviews
@@ -360,6 +379,7 @@ with different settings apart.
 ```
 app/
   main.py            FastAPI app, lifespan, endpoints, error handling
+  rate_limit.py      in-memory request limits for the public deployment
   config.py          typed settings from environment variables
   llm.py             model client: chat, streaming, JSON output, embeddings
   analysis.py        structured review analysis

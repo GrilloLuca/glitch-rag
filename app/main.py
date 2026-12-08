@@ -1,4 +1,5 @@
 import json
+import math
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -21,6 +22,7 @@ from app.llm import (
 )
 from app.qdrant_index import QdrantIndex, collection_name
 from app.rag import AskRequest, AskResponse, answer_question
+from app.rate_limit import RateLimiter, client_address
 from app.search import NumpyIndex, SearchIndex, UnsupportedSearchModeError
 
 
@@ -73,6 +75,11 @@ async def lifespan(app: FastAPI):
             settings.docs_index_dir, settings.embedding_model, records="chunks.jsonl"
         )
     app.state.llm = LLMClient(settings)
+    app.state.rate_limiter = RateLimiter(
+        settings.ask_limit_per_minute,
+        settings.ask_limit_per_day,
+        settings.ask_limit_global_per_day,
+    )
     yield
     await app.state.llm.close()
     if qdrant is not None:
@@ -100,6 +107,26 @@ async def handle_unsupported_mode(
 async def handle_llm_error(request: Request, exc: LLMError) -> JSONResponse:
     status_code, detail = LLM_ERROR_RESPONSES.get(type(exc), (502, "LLM error"))
     return JSONResponse(status_code=status_code, content={"detail": detail})
+
+
+def require_private_mode(settings: Annotated[Settings, Depends(get_settings)]) -> None:
+    """Endpoints outside the public demo answer 404, as if they did not exist."""
+    if settings.public_mode:
+        raise HTTPException(status_code=404, detail="Not Found")
+
+
+def enforce_ask_limits(
+    request: Request, settings: Annotated[Settings, Depends(get_settings)]
+) -> None:
+    if not settings.public_mode:
+        return
+    wait = request.app.state.rate_limiter.check(client_address(request))
+    if wait is not None:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many questions, retry later",
+            headers={"Retry-After": str(math.ceil(wait))},
+        )
 
 
 def get_llm(request: Request) -> LLMClient:
@@ -156,7 +183,7 @@ async def info(settings: Annotated[Settings, Depends(get_settings)]) -> AppInfo:
     return AppInfo(app_name=settings.app_name, llm_model=settings.llm_model)
 
 
-@app.get("/reviews/{review_id}")
+@app.get("/reviews/{review_id}", dependencies=[Depends(require_private_mode)])
 async def get_reviews(review_id: int) -> Review:
 
     review = dict_reviews.get(review_id)
@@ -166,7 +193,7 @@ async def get_reviews(review_id: int) -> Review:
     return Review(**review)
 
 
-@app.post("/chat")
+@app.post("/chat", dependencies=[Depends(require_private_mode)])
 async def chat(
     body: ChatRequest, llm: Annotated[LLMClient, Depends(get_llm)]
 ) -> ChatResponse:
@@ -178,7 +205,7 @@ def sse_event(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-@app.post("/chat/stream")
+@app.post("/chat/stream", dependencies=[Depends(require_private_mode)])
 async def chat_stream(
     body: ChatRequest,
     llm: Annotated[LLMClient, Depends(get_llm)],
@@ -209,14 +236,14 @@ class AnalyzeRequest(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
 
 
-@app.post("/reviews/analyze")
+@app.post("/reviews/analyze", dependencies=[Depends(require_private_mode)])
 async def analyze(
     body: AnalyzeRequest, llm: Annotated[LLMClient, Depends(get_llm)]
 ) -> ReviewAnalysis:
     return await analyze_review(llm, body.text)
 
 
-@app.post("/ask")
+@app.post("/ask", dependencies=[Depends(enforce_ask_limits)])
 async def ask(
     body: AskRequest,
     llm: Annotated[LLMClient, Depends(get_llm)],
