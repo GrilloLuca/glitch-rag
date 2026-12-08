@@ -194,6 +194,65 @@ docker compose up --build               # API on http://localhost:8000, searchin
 and approximate) and reports any difference in the retrieved sources. Hybrid search is
 available with numpy only.
 
+### Deploy on Google Cloud Run
+
+The same image runs on Cloud Run, with Gemini for chat and embeddings (the service
+cannot reach Ollama on a laptop). One-time setup, in a dedicated project with billing and
+a budget alert (`europe-west1` throughout):
+
+```bash
+gcloud services enable artifactregistry.googleapis.com run.googleapis.com \
+  secretmanager.googleapis.com storage.googleapis.com cloudbuild.googleapis.com
+gcloud artifacts repositories create glitch-rag --repository-format=docker --location=europe-west1
+
+# The Gemini key, read from .env, never printed
+grep '^LLM_API_KEY=' .env | cut -d= -f2- | tr -d '\n' | \
+  gcloud secrets create gemini-api-key --data-file=- \
+  --replication-policy=user-managed --locations=europe-west1
+
+# An identity for the service, allowed to read that secret and the indexes only
+gcloud iam service-accounts create glitch-rag-run
+SA=glitch-rag-run@<project>.iam.gserviceaccount.com
+gcloud secrets add-iam-policy-binding gemini-api-key \
+  --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor
+
+# Indexes built with gemini-embedding-2, in a private bucket
+gcloud storage buckets create gs://<bucket> --location=europe-west1 \
+  --uniform-bucket-level-access --public-access-prevention
+gcloud storage cp -r data/index_gemini data/index_docs_gemini gs://<bucket>/
+gcloud storage buckets add-iam-policy-binding gs://<bucket> \
+  --member="serviceAccount:$SA" --role=roles/storage.objectViewer
+```
+
+Each release: build in Cloud Build (`.gcloudignore` keeps `data/` and `.env` out of the
+upload; `gcloud meta list-files-for-upload` shows what goes), then deploy with the
+settings in [`deploy/cloudrun.env.yaml`](deploy/cloudrun.env.yaml):
+
+```bash
+TAG=$(git rev-parse --short HEAD)
+IMAGE=europe-west1-docker.pkg.dev/<project>/glitch-rag/api:$TAG
+gcloud builds submit --tag "$IMAGE" --region=europe-west1
+gcloud run deploy glitch-rag --image="$IMAGE" --region=europe-west1 \
+  --service-account="$SA" --execution-environment=gen2 \
+  --add-volume=name=indexes,type=cloud-storage,bucket=<bucket>,readonly=true \
+  --add-volume-mount=volume=indexes,mount-path=/app/data \
+  --set-secrets=LLM_API_KEY=gemini-api-key:latest \
+  --env-vars-file=deploy/cloudrun.env.yaml \
+  --port=8000 --memory=1Gi --min-instances=0 --max-instances=2 \
+  --no-allow-unauthenticated
+```
+
+The service is private: it answers only requests that carry an identity token of someone
+allowed to invoke it.
+
+```bash
+curl -s -X POST "$SERVICE_URL/ask" -H "Authorization: Bearer $(gcloud auth print-identity-token)" \
+  -H "Content-Type: application/json" -d '{"question": "Is Datamosh free?"}'
+```
+
+Deployed on 2026-12-08: same retrieved sources as the laptop run on the same question,
+about 1.4 s per answer, no cost while idle (`--min-instances=0`).
+
 ## Using your own app's reviews
 
 ### 1. Export the reviews
@@ -342,5 +401,6 @@ environment variables, and the API never returns the key.
 - [x] Larger question set (23 questions) and index metadata checks
 - [x] LLM-as-a-judge faithfulness, validated against manual labels (local judges fall short; to repeat with a Foundry model)
 - [x] Containers: API and Qdrant with Docker Compose, search backend chosen by configuration
+- [x] Deployment on Google Cloud Run: Gemini models, Secret Manager, indexes in Cloud Storage, private service
 - [ ] Deployment on Azure ([plan](docs/azure-plan.md)): Foundry models, Azure AI Search, Container Apps with Managed Identity, Key Vault, monitoring and CI/CD
 - [ ] Agent with tools exposed over MCP (e.g. bug reports per feature), multi-agent orchestration and A2A
