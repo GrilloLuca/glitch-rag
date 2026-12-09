@@ -12,4 +12,5 @@ wheels/
 
 # project files
 .idea
-data/
+# Anchored: an unanchored "data/" also hid the Android package .../glitchrag/data/
+/data/
