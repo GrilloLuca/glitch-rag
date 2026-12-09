@@ -96,20 +96,19 @@ def test_the_model_must_answer_once_tool_rounds_run_out():
 
 
 def test_tool_errors_go_back_to_the_model_as_text():
-    _, model = ask(
-        [
-            AIMessage("", tool_calls=[call("effects_report", call_id="a"), call("delete_everything", call_id="b"), call("search_sources", {"query": "x"}, "c")]),
-            AIMessage("Non ho i dati."),
-        ],
-        report=None,
-    )
-
-    contents = [m.content for m in model.calls[1][1] if isinstance(m, ToolMessage)]
-    assert contents == [
-        "Errore: i dati sugli effetti non sono disponibili.",
-        "Errore: lo strumento 'delete_everything' non esiste.",
-        "Errore: query mancante o troppo corta.",
+    calls = [
+        call("effects_report", call_id="a"),
+        call("delete_everything", call_id="b"),
+        call("search_sources", {"query": "vhs"}, "c"),  # the first search uses the question
+        call("search_sources", {"query": "x"}, "d"),
     ]
+    _, model = ask([AIMessage("", tool_calls=calls), AIMessage("Non ho i dati.")], report=None)
+
+    contents = {m.tool_call_id: m.content for m in model.calls[1][1] if isinstance(m, ToolMessage)}
+    assert contents["a"] == "Errore: i dati sugli effetti non sono disponibili."
+    assert contents["b"] == "Errore: lo strumento 'delete_everything' non esiste."
+    assert contents["c"].startswith("<documentation>")
+    assert contents["d"] == "Errore: query mancante o troppo corta."
 
 
 def test_system_prompt_comes_first_with_the_app_description():
@@ -127,3 +126,45 @@ def test_agent_prompt_keeps_the_rag_faithfulness_rules():
     _, model = ask([AIMessage("Risposta diretta.")])
 
     assert RAG_RULES in model.calls[0][1][0].content
+
+
+class RecordingLLM(FakeLLM):
+    def __init__(self) -> None:
+        super().__init__()
+        self.queries: list[str] = []
+
+    async def embed_queries(self, queries):
+        self.queries += queries
+        return await super().embed_queries(queries)
+
+
+def test_the_first_search_uses_the_question_verbatim_then_the_model_query():
+    llm = RecordingLLM()
+    model = FakeChatModel(
+        [
+            AIMessage("", tool_calls=[call("search_sources", {"query": "freeze saving"}, "a")]),
+            AIMessage("", tool_calls=[call("search_sources", {"query": "crash export video"}, "b")]),
+            AIMessage("Risposta."),
+        ]
+    )
+    deps = AgentDeps(llm=llm, search=FakeSearch(REVIEWS), docs_search=None, effects_report=None)
+    graph = build_agent_graph(model, deps, "app")
+
+    asyncio.run(run_agent(graph, "L'app si blocca quando salvo un video?", "fake"))
+
+    assert llm.queries == ["L'app si blocca quando salvo un video?", "crash export video"]
+
+
+def test_two_searches_in_the_first_turn_use_the_question_once():
+    llm = RecordingLLM()
+    model = FakeChatModel(
+        [
+            AIMessage("", tool_calls=[call("search_sources", {"query": "vhs"}, "a"), call("search_sources", {"query": "ghost"}, "b")]),
+            AIMessage("Risposta."),
+        ]
+    )
+    deps = AgentDeps(llm=llm, search=FakeSearch(REVIEWS), docs_search=None, effects_report=None)
+
+    asyncio.run(run_agent(build_agent_graph(model, deps, "app"), "VHS o Ghost?", "fake"))
+
+    assert llm.queries == ["VHS o Ghost?", "ghost"]

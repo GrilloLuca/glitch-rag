@@ -82,7 +82,9 @@ TOOLS: list[dict] = [
             "name": "search_sources",
             "description": (
                 "Cerca nella documentazione dell'app e nelle recensioni del Play Store i "
-                "brani più vicini alla richiesta. Restituisce le fonti con i loro id."
+                "brani più vicini alla richiesta. Restituisce le fonti con i loro id. La "
+                "prima ricerca usa la domanda dell'utente così com'è; dalla seconda in poi "
+                "cerca con la query che scrivi tu."
             ),
             "parameters": {
                 "type": "object",
@@ -138,13 +140,16 @@ class AgentState(TypedDict):
     tool_rounds: Annotated[int, operator.add]
 
 
-async def run_tool(name: str, args: dict, deps: AgentDeps) -> tuple[str, list[dict], list[dict]]:
+async def run_tool(
+    name: str, args: dict, deps: AgentDeps, question: str | None = None
+) -> tuple[str, list[dict], list[dict]]:
     """Runs one tool call: (text for the model, docs found, reviews found).
 
+    With `question`, search_sources searches it instead of the model's query.
     Errors go back to the model as text, so it can answer without the tool.
     """
     if name == "search_sources":
-        query = str(args.get("query", "")).strip()[:500]
+        query = (question or str(args.get("query", ""))).strip()[:500]
         if len(query) < 3:
             return "Errore: query mancante o troppo corta.", [], []
         docs, reviews = await retrieve(deps.llm, deps.search, deps.docs_search, AskRequest(question=query))
@@ -171,8 +176,14 @@ def build_agent_graph(model: ChatModel, deps: AgentDeps, app_description: str):
     async def tools(state: AgentState) -> dict:
         calls = state["messages"][-1].tool_calls
         update: dict = {"messages": [], "docs": [], "reviews": [], "tools_used": [], "tool_rounds": 1}
+        searched = "search_sources" in state.get("tools_used", [])
         for call in calls:
-            content, docs, reviews = await run_tool(call["name"], call["args"], deps)
+            # The first search uses the user's words, as /ask does: the agent starts from
+            # the same, measured sources; a query of its own can only add to them.
+            verbatim = None
+            if call["name"] == "search_sources" and not searched:
+                verbatim, searched = message_text(state["messages"][0]), True
+            content, docs, reviews = await run_tool(call["name"], call["args"], deps, verbatim)
             update["messages"].append(ToolMessage(content=content, tool_call_id=call["id"]))
             update["docs"] += docs
             update["reviews"] += reviews

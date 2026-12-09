@@ -721,21 +721,23 @@ tools). Each question now states the tools it needs and the tools that cannot he
 
 ## Results
 
-| | `/ask` | Agent v1 | Agent v2 |
-|---|---|---|---|
-| Tool choice, 23 point questions | – | 23/23 | 23/23 |
-| Tool choice, 6 aggregate questions | – | 6/6 | 6/6 |
-| Facts, aggregate questions | 0/6 | 6/6 | 6/6 |
-| Facts, point questions | 24/27 | 23/27 | 22/27 |
-| Documentation hit / cited | 12/12 | 12/12 | 12/12 |
-| Correct declines | 5/5 | 4/5 | 5/5 |
-| Invented citations | 0 | 0 | 0 |
-| Seconds per question (point) | 1.0 | 1.7 | 1.6 |
+| | `/ask` | Agent v1 | Agent v2 | Agent v3 |
+|---|---|---|---|---|
+| Tool choice, 23 point questions | – | 23/23 | 23/23 | 23/23 |
+| Tool choice, 6 aggregate questions | – | 6/6 | 6/6 | 6/6 |
+| Facts, aggregate questions | 0/6 | 6/6 | 6/6 | 6/6 |
+| Facts, point questions | 24/27 | 23/27 | 22/27 | 22/27 |
+| Documentation hit / cited | 12/12 | 12/12 | 12/12 | 12/12 |
+| Correct declines | 5/5 | 4/5 | 5/5 | 5/5 |
+| Invented citations | 0 | 0 | 0 | 0 |
+| Seconds per question (point) | 1.0 | 1.7 | 1.6 | 1.8 |
 
 Agent v1 had a short prompt of its own; v2 shares the faithfulness rules of `/ask`
 (`RAG_RULES`, the prompt of `/ask` unchanged) and adds three for the figures: they carry no
 citations, rankings come only from `effects_report`, overlapping ranges mean no clear
-winner.
+winner. v3 makes the first `search_sources` call search the user's question verbatim, in
+code, so the agent starts from the same sources as `/ask`; later calls use the model's own
+query.
 
 ## Findings
 
@@ -748,15 +750,21 @@ winner.
   reviews asking for one; with the shared rules v2 says the sources do not mention it.
 - **The agent writes its own search query, and that adds variance.** On "the app freezes
   when I save a video" v1 and `/ask` retrieved the review reporting exactly that; v2 searched
-  with different words, lost it, and answered more cautiously (facts 1/2 → 0/2). Differences
-  of one or two facts on point questions are within this noise.
+  with different words, lost it, and answered more cautiously (facts 1/2 → 0/2). v3 gets the
+  review back (same sources as `/ask`), yet still scores 0/2: it groups five reviews in one
+  sentence ("some users report problems while saving") where `/ask` lists them one by one.
+  The remaining gap on point questions is in how the agent writes, not in what it finds:
+  "ads" misses the keyword "fastidio" in an otherwise correct answer. Two facts out of 27
+  are within the noise of one run, so the prompt is not tuned further on these questions.
+- **A tool name used as a citation.** Once the agent wrote `[effects_report]` after the
+  figures; the check ignores it (not an id), but the app shows it as text.
 - **Several ids per bracket persist** (`[a, b]`) despite the rule, in `/ask` too: the
   citation check and the Android client accept both forms.
 - **Cost:** about 2 model calls per question instead of 1, and 0.6 s more.
 
 ## Next
 
-1. First search with the user's question verbatim, so the agent starts from the same
-   sources as `/ask`; further searches may rephrase.
-2. `/agent` endpoint on Cloud Run with the same rate limit as `/ask`, then the Android
+1. `/agent` endpoint on Cloud Run with the same rate limit as `/ask`, then the Android
    client.
+2. A fresh set of point questions, written without looking at these answers, before
+   comparing the agent with `/ask` again.
