@@ -40,5 +40,6 @@
   ],
   "invalid_citation_ids": ["eeee00000009"],
   "retrieved_ids": ["aaaa00000001", "bbbb00000002", "cccc00000003"],
-  "model": "gemini-3.5-flash-lite"
+  "model": "gemini-3.5-flash-lite",
+  "tools_used": ["search_sources"]
 }

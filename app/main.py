@@ -10,8 +10,11 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from qdrant_client import AsyncQdrantClient
 
+from app.agent import AgentAnswer, AgentDeps, ChatModel, build_agent_graph, run_agent
+from app.agent_model import make_chat_model
 from app.analysis import ReviewAnalysis, analyze_review
 from app.config import Settings, get_settings
+from app.effect_report import load_report
 from app.llm import (
     LLMClient,
     LLMError,
@@ -19,6 +22,7 @@ from app.llm import (
     LLMRateLimitError,
     LLMTimeoutError,
     LLMUnavailableError,
+    translate_errors,
 )
 from app.qdrant_index import QdrantIndex, collection_name
 from app.rag import AskRequest, AskResponse, answer_question
@@ -75,6 +79,9 @@ async def lifespan(app: FastAPI):
             settings.docs_index_dir, settings.embedding_model, records="chunks.jsonl"
         )
     app.state.llm = LLMClient(settings)
+    app.state.chat_model = make_chat_model(settings)
+    # None when the effects were never classified: the agent's tool then says so.
+    app.state.effects_report = load_report(settings)
     app.state.rate_limiter = RateLimiter(
         settings.ask_limit_per_minute,
         settings.ask_limit_per_day,
@@ -82,6 +89,7 @@ async def lifespan(app: FastAPI):
     )
     yield
     await app.state.llm.close()
+    await app.state.chat_model.close()
     if qdrant is not None:
         await qdrant.close()
 
@@ -141,6 +149,14 @@ def get_search(request: Request) -> SearchIndex:
 
 def get_docs_search(request: Request) -> SearchIndex | None:
     return getattr(request.app.state, "docs_search", None)
+
+
+def get_chat_model(request: Request) -> ChatModel:
+    return request.app.state.chat_model
+
+
+def get_effects_report(request: Request) -> dict | None:
+    return getattr(request.app.state, "effects_report", None)
 
 # --- Models ---
 
@@ -251,3 +267,25 @@ async def ask(
     docs_search: Annotated[SearchIndex | None, Depends(get_docs_search)],
 ) -> AskResponse:
     return await answer_question(llm, search, docs_search, body)
+
+class AgentRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    question: str = Field(min_length=3, max_length=500)
+
+
+# Same limits as /ask, on the same counters: a question costs one request either way,
+# even if the agent makes 2-4 model calls to answer it.
+@app.post("/agent", dependencies=[Depends(enforce_ask_limits)])
+async def agent(
+    body: AgentRequest,
+    llm: Annotated[LLMClient, Depends(get_llm)],
+    search: Annotated[SearchIndex, Depends(get_search)],
+    docs_search: Annotated[SearchIndex | None, Depends(get_docs_search)],
+    chat_model: Annotated[ChatModel, Depends(get_chat_model)],
+    report: Annotated[dict | None, Depends(get_effects_report)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> AgentAnswer:
+    deps = AgentDeps(llm=llm, search=search, docs_search=docs_search, effects_report=report)
+    graph = build_agent_graph(chat_model, deps, settings.app_description)
+    with translate_errors():  # the chat model raises the openai SDK's errors
+        return await run_agent(graph, body.question, settings.llm_model)

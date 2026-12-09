@@ -118,6 +118,7 @@ ones, so faithfulness is still checked by hand
 | Method | Path | Description |
 |---|---|---|
 | `POST` | `/ask` | RAG answer with verified citations and the ids of the retrieved reviews |
+| `POST` | `/agent` | Agent that picks the RAG search or the per-effect figures ([effects](docs/effects.md)), with verified citations and the tools it used |
 | `POST` | `/reviews/analyze` | Structured analysis of one review: sentiment, topic, bug report, summary |
 | `POST` | `/chat` | Plain chat with the model, no retrieval |
 | `POST` | `/chat/stream` | Same as `/chat`, streamed as Server-Sent Events |
@@ -257,9 +258,10 @@ about 1.4 s per answer, no cost while idle (`--min-instances=0`).
 #### Public demo
 
 With `PUBLIC_MODE=true` the service can be opened to everyone
-(`--allow-unauthenticated`). Only `/ask`, `/info` and `/health` stay available; the other
-endpoints answer `404`, so the service is not a free gateway to the model. `/ask` is
-rate limited, and over a limit it answers `429` with a `Retry-After` header:
+(`--allow-unauthenticated`). Only `/ask`, `/agent`, `/info` and `/health` stay available; the other
+endpoints answer `404`, so the service is not a free gateway to the model. `/ask` and
+`/agent` are rate limited on the same counters, and over a limit they answer `429` with a
+`Retry-After` header:
 
 | Setting | Default | |
 |---|---|---|

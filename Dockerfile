@@ -15,7 +15,8 @@ RUN uv sync --locked --no-dev --no-install-project
 # Then the code, which changes often. Readable by all, writable only by root:
 # permissions must not depend on those of the files on the builder's machine.
 COPY app/ app/
-RUN chmod -R a+rX,go-w app
+COPY config/ config/
+RUN chmod -R a+rX,go-w app config
 
 # Do not run as root
 RUN useradd --create-home appuser

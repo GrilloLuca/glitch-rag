@@ -168,3 +168,11 @@ def test_two_searches_in_the_first_turn_use_the_question_once():
     asyncio.run(run_agent(build_agent_graph(model, deps, "app"), "VHS o Ghost?", "fake"))
 
     assert llm.queries == ["VHS o Ghost?", "ghost"]
+
+
+def test_tool_names_written_as_citations_are_removed():
+    answer, _ = ask(
+        [AIMessage("", tool_calls=[call("effects_report")]), AIMessage("VHS: 39% positive [effects_report].")]
+    )
+
+    assert answer.answer == "VHS: 39% positive."

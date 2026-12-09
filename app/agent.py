@@ -12,6 +12,7 @@ that names an effect instead of the few a search returns.
 
 import json
 import operator
+import re
 from dataclasses import dataclass
 from typing import Annotated, Any, Protocol, TypedDict
 
@@ -113,6 +114,10 @@ TOOLS: list[dict] = [
     },
 ]
 
+
+TOOL_NAME_CITATION = re.compile(
+    r"\s*\[(?:" + "|".join(tool["function"]["name"] for tool in TOOLS) + r")\]"
+)
 
 class ChatModel(Protocol):
     """What the graph needs from a chat model: app.agent_model.OpenAIChatModel, or a test fake."""
@@ -232,7 +237,8 @@ async def run_agent(graph, question: str, model_name: str) -> AgentAnswer:
         {"messages": [HumanMessage(question)]},
         config={"recursion_limit": 2 * MAX_TOOL_ROUNDS + 3},
     )
-    answer = message_text(state["messages"][-1])
+    # The model sometimes cites a tool by name ("[effects_report]"): not a source.
+    answer = TOOL_NAME_CITATION.sub("", message_text(state["messages"][-1]))
     docs, reviews = _unique(state["docs"]), _unique(state["reviews"])
     citations, invalid = extract_citations(answer, docs, reviews)
     return AgentAnswer(

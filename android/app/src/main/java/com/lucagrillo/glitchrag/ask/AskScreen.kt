@@ -174,8 +174,13 @@ private fun AnswerContent(response: AskResponse, onCitationClick: (Int) -> Unit)
             }
         }
 
+        val tools = response.toolsUsed.distinct().map { toolLabel(it) }
         Text(
-            stringResource(R.string.answered_by, response.model),
+            if (tools.isEmpty()) {
+                stringResource(R.string.answered_by, response.model)
+            } else {
+                stringResource(R.string.answered_by_with_tools, response.model, tools.joinToString(", "))
+            },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -208,6 +213,14 @@ private fun Citation.shortLabel(): String = when (kind) {
     CitationKind.REVIEW -> stringResource(R.string.review_label, rating ?: 0, month.orEmpty())
 }
 
+/** A readable name for a tool; an unknown one (a newer server) shows as sent. */
+@Composable
+private fun toolLabel(tool: String): String = when (tool) {
+    "search_sources" -> stringResource(R.string.tool_search_sources)
+    "effects_report" -> stringResource(R.string.tool_effects_report)
+    else -> tool
+}
+
 @StringRes
 private fun ErrorReason.messageRes(): Int = when (this) {
     ErrorReason.RateLimited -> R.string.error_rate_limited
@@ -227,6 +240,7 @@ private val previewResponse = AskResponse(
     invalidCitationIds = listOf("eeee00000009"),
     retrievedIds = listOf("aaaa00000001"),
     model = "gemini-3.5-flash-lite",
+    toolsUsed = listOf("search_sources"),
 )
 
 @Preview(showBackground = true)
