@@ -1,0 +1,39 @@
+# Effects of the app and the words users write for them.
+#
+# Used to find the reviews that mention an effect; whether a mention really refers to
+# the effect is decided later, review by review. Aliases match whole words, ignoring
+# case, and a space or hyphen in an alias matches any run of spaces and hyphens, or
+# none: "pixel sort" finds "pixel sort", "pixel-sort" and "pixelsort". When two aliases
+# overlap, the longer wins: "pixel sort" counts for PIXELSORT, not for PIXEL.
+#
+# Left out on purpose: "glitch" and "video" alone (the app's name and its video mode),
+# "sort" ("some sort of") and "win" ("pay to win").
+
+[effects]
+GLITCH = ["glitch effect", "glitch effects", "effetto glitch"]
+PNG = ["png"]
+WEBP = ["webp"]
+PAINT = ["paint", "paintbrush"]
+FIELD = ["field"]
+HACKER = ["hacker"]
+WAVE = ["wave"]
+TRIANGLE = ["triangle"]
+DELAUNAY = ["delaunay"]
+DRONE = ["drone"]
+PIXEL = ["pixel"]
+XOR = ["xor"]
+SCANNER = ["scanner"]
+WIN = ["windows"]
+PIXELSORT = ["pixel sort", "pixel sorting", "sorting"]
+BURN = ["burn"]
+QUAKE = ["quake"]
+WARP = ["warp"]
+GHOST = ["ghost"]
+VHS = ["vhs"]
+ANAGLYPH = ["anaglyph", "3d"]
+ZALGO = ["zalgo", "zalgo text"]
+CHROMATIC = ["chromatic"]
+DATAMOSH = ["data mosh", "mosh", "moshing"]
+GIF = ["animation"]
+VIDEO = ["video effect", "video effects"]
+DEEPFRIED = ["deep fried", "deep fry"]

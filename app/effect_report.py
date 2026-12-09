@@ -1,0 +1,77 @@
+"""The per-effect figures an agent tool returns, read from the classified mentions.
+
+Built from data/effect_mentions.jsonl (review ids and labels only, no text), which
+scripts/classify_effects.py writes once, offline: aggregate questions are answered
+from all the reviews that name an effect, not from the few a search retrieves.
+"""
+
+import json
+import math
+from pathlib import Path
+
+from app.effect_analysis import EffectOpinion, EffectStats, effect_stats
+from app.effects import Effect
+
+MIN_MENTIONS = 10
+
+
+def load_opinions(path: Path) -> list[EffectOpinion]:
+    with path.open(encoding="utf-8") as file:
+        rows = [json.loads(line) for line in file if line.strip()]
+    return [EffectOpinion(**{key: row[key] for key in EffectOpinion.model_fields}) for row in rows]
+
+
+def share_range(hits: int, total: int, z: float = 1.96) -> tuple[float, float] | None:
+    """95% Wilson interval of hits/total: how far the share could be from the truth."""
+    if total == 0:
+        return None
+    p = hits / total
+    centre = (p + z * z / (2 * total)) / (1 + z * z / total)
+    half = z * math.sqrt(p * (1 - p) / total + z * z / (4 * total * total)) / (1 + z * z / total)
+    return round(max(0.0, centre - half), 2), round(min(1.0, centre + half), 2)
+
+
+def _share(hits: int, total: int) -> dict:
+    return {
+        "share": round(hits / total, 2),
+        "range_95": share_range(hits, total),
+    }
+
+
+def _row(stats: EffectStats) -> dict:
+    return {
+        "effect": stats.effect,
+        "mentions": stats.mentions,
+        "positive": stats.positive,
+        "negative": stats.negative,
+        "mixed": stats.mixed,
+        "neutral": stats.neutral,
+        "bug_reports": stats.bug_reports,
+        "feature_requests": stats.feature_requests,
+        "positive_share": _share(stats.positive, stats.mentions),
+        "bug_share": _share(stats.bug_reports, stats.mentions),
+        "request_share": _share(stats.feature_requests, stats.mentions),
+    }
+
+
+def effects_report(
+    opinions: list[EffectOpinion], effects: list[Effect], min_mentions: int = MIN_MENTIONS
+) -> dict:
+    """Figures for the effects with at least `min_mentions` reviews; the others by name only.
+
+    Shares come with a 95% range, so a small sample cannot pass for a clear winner.
+    """
+    stats = effect_stats(opinions, effects)
+    return {
+        "min_mentions": min_mentions,
+        "effects": [_row(s) for s in stats if s.mentions >= min_mentions],
+        "too_few_mentions": [s.effect for s in stats if 0 < s.mentions < min_mentions],
+        "never_mentioned": [s.effect for s in stats if s.mentions == 0],
+        "mentions_about_an_effect": sum(1 for o in opinions if o.about_effect),
+        "notes": (
+            "Counts cover only reviews that name an effect. Sentiment is the opinion on the "
+            "effect, not on the app; a feature request alone is neutral. In a check against 30 "
+            "hand-labelled pairs every positive label was right but a few positives were missed, "
+            "so positive counts are a lower bound."
+        ),
+    }
