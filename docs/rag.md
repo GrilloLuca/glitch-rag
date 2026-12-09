@@ -705,3 +705,58 @@ meaning across languages, the new model also matches the language itself.
 2. Experiments on the language effect: query translated into English before retrieval,
    or `gemini-embedding-001`, on the same labels.
 
+
+# Run 9 – An agent that picks the tool (2026-12-09)
+
+A LangGraph agent (`app/agent.py`) with two tools: `search_sources`, the same retrieval as
+`/ask` returning sources with their ids, and `effects_report`, the per-effect figures over
+every review that names an effect ([effects.md](effects.md)). The model either calls tools
+or answers; after 3 tool rounds it must answer; citations are verified as in `/ask`. Chat
+model `gemini-3.5-flash-lite`, reasoning effort low, `gemini-embedding-2` indexes.
+
+The question set grows to 29: the 23 point questions plus 6 aggregate ones ("which effect
+is liked most?", "which has the most bug reports?", one in English, one that needs both
+tools). Each question now states the tools it needs and the tools that cannot help
+(`tools_required`, `tools_forbidden`); `scripts/eval_agent.py` scores the choice.
+
+## Results
+
+| | `/ask` | Agent v1 | Agent v2 |
+|---|---|---|---|
+| Tool choice, 23 point questions | – | 23/23 | 23/23 |
+| Tool choice, 6 aggregate questions | – | 6/6 | 6/6 |
+| Facts, aggregate questions | 0/6 | 6/6 | 6/6 |
+| Facts, point questions | 24/27 | 23/27 | 22/27 |
+| Documentation hit / cited | 12/12 | 12/12 | 12/12 |
+| Correct declines | 5/5 | 4/5 | 5/5 |
+| Invented citations | 0 | 0 | 0 |
+| Seconds per question (point) | 1.0 | 1.7 | 1.6 |
+
+Agent v1 had a short prompt of its own; v2 shares the faithfulness rules of `/ask`
+(`RAG_RULES`, the prompt of `/ask` unchanged) and adds three for the figures: they carry no
+citations, rankings come only from `effects_report`, overlapping ranges mean no clear
+winner.
+
+## Findings
+
+- **The agent answers what retrieval cannot.** On the 6 aggregate questions `/ask` found
+  no expected fact: three times it said correctly that its sources do not tell, three times
+  it answered from 5 random reviews, plausible and without any statistical basis. The agent
+  answered all 6 from the figures, quoting shares with their 95% range, and for "does VHS
+  please users?" combined both tools (39% positive, plus cited examples).
+- **The prompt rules carry over.** v1 concluded that "no web version seems to exist" from
+  reviews asking for one; with the shared rules v2 says the sources do not mention it.
+- **The agent writes its own search query, and that adds variance.** On "the app freezes
+  when I save a video" v1 and `/ask` retrieved the review reporting exactly that; v2 searched
+  with different words, lost it, and answered more cautiously (facts 1/2 → 0/2). Differences
+  of one or two facts on point questions are within this noise.
+- **Several ids per bracket persist** (`[a, b]`) despite the rule, in `/ask` too: the
+  citation check and the Android client accept both forms.
+- **Cost:** about 2 model calls per question instead of 1, and 0.6 s more.
+
+## Next
+
+1. First search with the user's question verbatim, so the agent starts from the same
+   sources as `/ask`; further searches may rephrase.
+2. `/agent` endpoint on Cloud Run with the same rate limit as `/ask`, then the Android
+   client.

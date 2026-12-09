@@ -66,3 +66,26 @@ def test_summary_ignores_metrics_that_do_not_apply():
     assert summary["correct declines"] == (1, 1)
     assert summary["answered with citations"] == (1, 1)
     assert summary["facts included"] == (3, 3)
+
+def test_tool_choice_needs_every_required_tool_and_no_forbidden_one():
+    from app.rag_eval import tool_choice_ok
+
+    mixed = HOWTO.model_copy(update={"tools_required": ["effects_report", "search_sources"], "tools_forbidden": []})
+    point = HOWTO.model_copy(update={"tools_required": ["search_sources"], "tools_forbidden": ["effects_report"]})
+
+    assert tool_choice_ok(mixed, ["search_sources", "effects_report", "search_sources"]) is True
+    assert tool_choice_ok(mixed, ["effects_report"]) is False
+    assert tool_choice_ok(point, ["search_sources"]) is True
+    assert tool_choice_ok(point, ["search_sources", "effects_report"]) is False
+    assert tool_choice_ok(point, []) is False
+    assert tool_choice_ok(HOWTO, ["anything"]) is None
+
+
+def test_the_questions_file_declares_tools_for_every_question():
+    from pathlib import Path
+
+    questions = [RagQuestion.model_validate_json(line) for line in Path("evals/rag_questions.jsonl").read_text().splitlines()]
+
+    assert len(questions) == 29
+    assert all(q.tools_required for q in questions)
+    assert {q.id for q in questions if q.category == "aggregate"} >= {"agg-most-liked", "agg-most-bugs"}

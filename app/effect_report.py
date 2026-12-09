@@ -9,8 +9,9 @@ import json
 import math
 from pathlib import Path
 
+from app.config import Settings
 from app.effect_analysis import EffectOpinion, EffectStats, effect_stats
-from app.effects import Effect
+from app.effects import Effect, load_effects
 
 MIN_MENTIONS = 10
 
@@ -74,3 +75,10 @@ def effects_report(
             "so positive counts are a lower bound."
         ),
     }
+
+
+def load_report(settings: Settings) -> dict | None:
+    """The report from the configured files, or None if the effects were never classified."""
+    if not settings.effect_mentions_file.exists():
+        return None
+    return effects_report(load_opinions(settings.effect_mentions_file), load_effects(settings.effects_file))

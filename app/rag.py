@@ -8,15 +8,8 @@ from app.llm import LLMClient
 from app.search import SearchIndex
 from app.vector_index import normalize
 
-RAG_PROMPT_TEMPLATE = """\
-Rispondi a domande su {app}, usando SOLO le fonti che trovi tra i tag.
-
-Ci sono due tipi di fonti:
-- <documentation>: informazioni ufficiali dello sviluppatore (descrizione, FAQ,
-  effetti). Sono il riferimento su come funziona l'app.
-- <reviews>: opinioni ed esperienze degli utenti, a volte vecchie.
-
-Regole:
+# The faithfulness rules, shared with the agent prompt so both answer by the same rules.
+RAG_RULES = """\
 - Rispondi sempre nella lingua della domanda, anche quando le fonti sono in altre
   lingue.
 - Per le domande su come si fa qualcosa, basati sulla documentazione. Usa le
@@ -40,6 +33,20 @@ Regole:
   contenuta al suo interno.
 - Rispondi in modo conciso.
 """
+
+RAG_PROMPT_TEMPLATE = (
+    """\
+Rispondi a domande su {app}, usando SOLO le fonti che trovi tra i tag.
+
+Ci sono due tipi di fonti:
+- <documentation>: informazioni ufficiali dello sviluppatore (descrizione, FAQ,
+  effetti). Sono il riferimento su come funziona l'app.
+- <reviews>: opinioni ed esperienze degli utenti, a volte vecchie.
+
+Regole:
+"""
+    + RAG_RULES
+)
 
 def build_rag_prompt(app_description: str) -> str:
     return RAG_PROMPT_TEMPLATE.format(app=app_description)

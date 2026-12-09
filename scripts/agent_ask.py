@@ -9,8 +9,7 @@ import sys
 from app.agent import AgentDeps, build_agent_graph, run_agent
 from app.agent_model import make_chat_model
 from app.config import get_settings
-from app.effect_report import effects_report, load_opinions
-from app.effects import load_effects
+from app.effect_report import load_report
 from app.llm import LLMClient, translate_errors
 from app.main import load_index
 
@@ -21,9 +20,7 @@ async def main(question: str) -> None:
     if search is None:
         sys.exit(f"No review index in {settings.index_dir}")
     docs_search = load_index(settings.docs_index_dir, settings.embedding_model, records="chunks.jsonl")
-    report = None
-    if settings.effect_mentions_file.exists():
-        report = effects_report(load_opinions(settings.effect_mentions_file), load_effects(settings.effects_file))
+    report = load_report(settings)
 
     llm = LLMClient(settings)
     chat = make_chat_model(settings)

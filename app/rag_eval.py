@@ -1,17 +1,29 @@
 from collections.abc import Iterable
-from typing import Literal
+from typing import Literal, Protocol
 
 from pydantic import BaseModel, Field
 
-from app.rag import AskResponse
+from app.rag import Citation
 
 
 class RagQuestion(BaseModel):
     id: str
     question: str
-    category: Literal["howto", "opinion", "unanswerable"]
+    category: Literal["howto", "opinion", "unanswerable", "aggregate"]
     expected_doc_ids: list[str] = Field(default_factory=list)
     must_include: list[list[str]] = Field(default_factory=list)
+    # For the agent: tools it must call, and tools that cannot help with this question.
+    tools_required: list[str] = Field(default_factory=list)
+    tools_forbidden: list[str] = Field(default_factory=list)
+
+
+class ScoredAnswer(Protocol):
+    """What the scoring reads: an /ask response or an agent answer."""
+
+    answer: str
+    citations: list[Citation]
+    invalid_citation_ids: list[str]
+    retrieved_ids: list[str]
 
 
 class RagScore(BaseModel):
@@ -26,7 +38,7 @@ class RagScore(BaseModel):
     invalid_citations: int
 
 
-def score_answer(question: RagQuestion, response: AskResponse) -> RagScore:
+def score_answer(question: RagQuestion, response: ScoredAnswer) -> RagScore:
     expected = set(question.expected_doc_ids)
     retrieved = set(response.retrieved_ids)
     cited = {c.id for c in response.citations}
@@ -66,3 +78,10 @@ def summarize(scores: list[RagScore]) -> dict[str, tuple[int, int]]:
             sum(s.facts_total for s in scores),
         ),
     }
+
+def tool_choice_ok(question: RagQuestion, tools_used: list[str]) -> bool | None:
+    """True when every required tool was called and no forbidden one; None if unspecified."""
+    if not question.tools_required and not question.tools_forbidden:
+        return None
+    used = set(tools_used)
+    return set(question.tools_required) <= used and not (set(question.tools_forbidden) & used)

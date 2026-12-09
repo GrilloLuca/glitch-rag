@@ -119,3 +119,11 @@ def test_system_prompt_comes_first_with_the_app_description():
     assert isinstance(first, SystemMessage)
     assert "Glitch!, un'app di prova" in first.content
     assert "effects_report" in first.content and "search_sources" in first.content
+
+
+def test_agent_prompt_keeps_the_rag_faithfulness_rules():
+    from app.rag import RAG_RULES
+
+    _, model = ask([AIMessage("Risposta diretta.")])
+
+    assert RAG_RULES in model.calls[0][1][0].content
