@@ -77,7 +77,8 @@ class AskResponse(BaseModel):
 def _escape(text: str) -> str:
     return text.replace("<", "&lt;")
 
-def build_user_content(question: str, docs: list[dict], reviews: list[dict]) -> str:
+def format_sources(docs: list[dict], reviews: list[dict]) -> str:
+    """Sources as tagged blocks with their ids, the way the model must cite them."""
     doc_blocks = "\n".join(
         f'<doc id="{d["id"]}" source="{d["source"]}" section="{_escape(d["section"])}">\n'
         f'{_escape(d["text"])}\n</doc>'
@@ -90,8 +91,12 @@ def build_user_content(question: str, docs: list[dict], reviews: list[dict]) -> 
     )
     return (
         f"<documentation>\n{doc_blocks}\n</documentation>\n\n"
-        f"<reviews>\n{review_blocks}\n</reviews>\n\nDomanda: {question}"
+        f"<reviews>\n{review_blocks}\n</reviews>"
     )
+
+
+def build_user_content(question: str, docs: list[dict], reviews: list[dict]) -> str:
+    return f"{format_sources(docs, reviews)}\n\nDomanda: {question}"
 
 
 

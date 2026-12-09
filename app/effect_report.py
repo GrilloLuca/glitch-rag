@@ -32,10 +32,9 @@ def share_range(hits: int, total: int, z: float = 1.96) -> tuple[float, float] |
 
 
 def _share(hits: int, total: int) -> dict:
-    return {
-        "share": round(hits / total, 2),
-        "range_95": share_range(hits, total),
-    }
+    """In percent, as answers quote them: the model copied 0.57 next to 74% otherwise."""
+    low, high = share_range(hits, total)
+    return {"percent": round(100 * hits / total), "range_95_percent": [round(100 * low), round(100 * high)]}
 
 
 def _row(stats: EffectStats) -> dict:
@@ -67,7 +66,7 @@ def effects_report(
         "effects": [_row(s) for s in stats if s.mentions >= min_mentions],
         "too_few_mentions": [s.effect for s in stats if 0 < s.mentions < min_mentions],
         "never_mentioned": [s.effect for s in stats if s.mentions == 0],
-        "mentions_about_an_effect": sum(1 for o in opinions if o.about_effect),
+        "mentions_about_an_effect": sum(s.mentions for s in stats),
         "notes": (
             "Counts cover only reviews that name an effect. Sentiment is the opinion on the "
             "effect, not on the app; a feature request alone is neutral. In a check against 30 "

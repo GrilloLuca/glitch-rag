@@ -76,5 +76,6 @@ def test_load_effects_rejects_bad_files(tmp_path, content):
 def test_the_project_effects_file_loads():
     effects = load_effects(Path("config/effects.toml"))
 
-    assert len(effects) == 27
+    assert len(effects) == 26
     assert "win" not in {alias for effect in effects for alias in effect.aliases}
+    assert "GLITCH" not in {effect.name for effect in effects}  # a generic term, see the file

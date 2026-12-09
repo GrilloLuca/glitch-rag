@@ -36,8 +36,9 @@ def test_report_keeps_figures_only_above_the_threshold():
     assert [row["effect"] for row in report["effects"]] == ["VHS"]
     vhs = report["effects"][0]
     assert (vhs["mentions"], vhs["positive"], vhs["bug_reports"]) == (4, 3, 1)
-    assert vhs["positive_share"]["share"] == 0.75
-    assert vhs["positive_share"]["range_95"][0] < 0.75 < vhs["positive_share"]["range_95"][1]
+    assert vhs["positive_share"]["percent"] == 75
+    low, high = vhs["positive_share"]["range_95_percent"]
+    assert low < 75 < high
     assert report["too_few_mentions"] == ["GHOST"]
     assert report["never_mentioned"] == ["XOR"]
 
@@ -75,3 +76,13 @@ def test_load_opinions_fails_on_an_old_file(tmp_path, missing):
 
     with pytest.raises(KeyError):
         load_opinions(path)
+
+
+def test_report_ignores_effects_no_longer_in_the_list():
+    # Rows classified before an effect was dropped from config/effects.toml.
+    opinions = [opinion("VHS")] * 10 + [opinion("GLITCH")] * 30
+
+    report = effects_report(opinions, EFFECTS)
+
+    assert [row["effect"] for row in report["effects"]] == ["VHS"]
+    assert report["mentions_about_an_effect"] == 10

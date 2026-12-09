@@ -6,11 +6,15 @@
 # none: "pixel sort" finds "pixel sort", "pixel-sort" and "pixelsort". When two aliases
 # overlap, the longer wins: "pixel sort" counts for PIXELSORT, not for PIXEL.
 #
-# Left out on purpose: "glitch" and "video" alone (the app's name and its video mode),
-# "sort" ("some sort of") and "win" ("pay to win").
+# Left out on purpose: "video" alone (the app's video mode), "sort" ("some sort of"),
+# "win" ("pay to win") and the GLITCH effect. Users call every effect of the app a
+# "glitch effect" ("best app for glitch effects"): of 34 reviews matching "glitch
+# effect(s)", only about 3 could mean the GLITCH effect itself, so its figures would
+# be the app's reputation, not the effect's. The effect corrupts the JPEG format and is
+# to be renamed JPG in the app; then add it here, counting "jpg" only next to a word like
+# "effect", since users mostly write "jpg" about the file format.
 
 [effects]
-GLITCH = ["glitch effect", "glitch effects", "effetto glitch"]
 PNG = ["png"]
 WEBP = ["webp"]
 PAINT = ["paint", "paintbrush"]

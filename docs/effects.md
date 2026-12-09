@@ -8,13 +8,13 @@ questions.
 
 ## Pipeline
 
-1. **Find the mentions.** [`config/effects.toml`](../config/effects.toml) lists the 27
+1. **Find the mentions.** [`config/effects.toml`](../config/effects.toml) lists the 26
    effects with the words users write for them. Aliases match whole words, ignoring case;
    a space or hyphen matches any run of them or none ("pixel sort", "pixel-sort",
    "pixelsort"); when two aliases overlap the longer wins ("pixel sort" is PIXELSORT, not
-   PIXEL). Left out on purpose: "glitch" and "video" alone (the app's name and its video
-   mode, replaced by "glitch effect" and "video effect"), "sort" ("some sort of") and
-   "win" ("pay to win"). `scripts/effect_mentions.py` counts them.
+   PIXEL). Left out on purpose: "video" alone (the app's video mode, replaced by "video
+   effect"), "sort" ("some sort of"), "win" ("pay to win") and the GLITCH effect (see
+   below). `scripts/effect_mentions.py` counts them.
 2. **Classify each review-effect pair.** `scripts/classify_effects.py` asks the model, for
    every effect a review names: is the review really about that effect, the sentiment
    towards the effect (not the app), whether it reports a bug, whether it asks for a
@@ -69,7 +69,6 @@ optimistic. A fresh sample is the honest check, before quoting these numbers.
 | VHS | 104 | 41 | 39% (31–49%) | 33 | 36 |
 | ANAGLYPH (3d) | 92 | 55 | 60% (50–69%) | 15 | 20 |
 | GIF (animation) | 41 | 7 | 17% (9–31%) | 23 | 9 |
-| GLITCH | 34 | 25 | 74% (57–85%) | 2 | 8 |
 | PIXELSORT | 30 | 9 | 30% (17–48%) | 10 | 7 |
 | GHOST | 25 | 3 | 12% (4–30%) | 3 | 8 |
 | DATAMOSH | 23 | 4 | 17% (7–37%) | 7 | 8 |
@@ -78,8 +77,14 @@ optimistic. A fresh sample is the honest check, before quoting these numbers.
 
 17 effects have 1–9 mentions; DEEPFRIED has none.
 
-- **Most liked** depends on the measure: ANAGLYPH has the most positive reviews (55),
-  GLITCH the highest share (74%), but on 34 reviews; their ranges overlap.
+- **Most liked:** ANAGLYPH, with the most positive reviews (55) and the highest positive
+  share (60%, 50–69%); next is VHS at 39% (31–49%).
+- **GLITCH was dropped.** A first version of this table had GLITCH as the most liked
+  effect (74% of 34). Reading those 34 reviews showed that "glitch effect(s)" is how users
+  name all the app's effects ("best app for glitch effects"): at most 3 could mean the
+  GLITCH effect itself, yet the classifier marked 33 as about it. The hand-labelled sample
+  held only 2 GLITCH pairs, one of them a disagreement on exactly this point. Lesson:
+  before quoting a top result, read the reviews behind it.
 - **Most bug reports:** VHS in number (33), GIF in share (23 of 41).
 - **Most feature requests:** VHS (36), then ANAGLYPH (20).
 - Most effects get more criticism than praise: a review tends to name an effect when it
