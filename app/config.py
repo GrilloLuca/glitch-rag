@@ -52,6 +52,7 @@ class Settings(BaseSettings):
         "embedding_api_key",
         "embedding_dimensions",
         "embedding_document_template",
+        "llm_reasoning_effort",
         mode="before",
     )
     @classmethod

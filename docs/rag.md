@@ -695,8 +695,9 @@ meaning across languages, the new model also matches the language itself.
 - **Specific questions gain, general ones lose.** The difference of two partly faithful
   answers is within what one run on 23 questions can show; the change in sources is
   clearer than the change in labels.
-- Not yet checked live: that the refactoring left bge-m3 retrieval unchanged
-  (`compare_retrieval` needs Ollama). Unit tests cover the text sent to bge-m3.
+- Checked live on 2026-12-10 that the refactoring left bge-m3 retrieval unchanged:
+  `compare_retrieval` on `week3-lang` finds the same sources for 23/23 questions, in the
+  same order for 22 (one pair of reviews swaps places on "what problems does VHS have?").
 
 ## Next
 
