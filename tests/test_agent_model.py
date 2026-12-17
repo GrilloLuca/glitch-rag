@@ -107,3 +107,15 @@ def test_to_openai_covers_every_message_in_the_loop():
         {"id": "i", "type": "function", "function": {"name": "t", "arguments": '{"x": 1}'}}
     ]
     assert to_openai(AIMessage("done")) == {"role": "assistant", "content": "done"}
+
+
+def test_an_injected_tool_call_carries_gemini_skip_signature():
+    from app.agent_model import injected_tool_call, to_openai
+
+    message = injected_tool_call("search_sources", {"query": "vhs"}, "forced_search")
+
+    sent = to_openai(message)["tool_calls"][0]
+    assert sent["id"] == "forced_search"
+    assert sent["function"] == {"name": "search_sources", "arguments": '{"query": "vhs"}'}
+    assert sent["extra_content"] == {"google": {"thought_signature": "skip_thought_signature_validator"}}
+    assert message.tool_calls[0]["args"] == {"query": "vhs"}

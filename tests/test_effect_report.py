@@ -86,3 +86,48 @@ def test_report_ignores_effects_no_longer_in_the_list():
 
     assert [row["effect"] for row in report["effects"]] == ["VHS"]
     assert report["mentions_about_an_effect"] == 10
+
+
+def test_rankings_order_effects_by_each_share():
+    opinions = (
+        [opinion("VHS")] * 6 + [opinion("VHS", sentiment="negative", bug=True)] * 6
+        + [opinion("GHOST")] * 9 + [opinion("GHOST", sentiment="negative")] * 1
+    )
+
+    rankings = effects_report(opinions, EFFECTS, min_mentions=5)["rankings"]
+
+    assert rankings["by_positive_share"]["order"] == ["GHOST", "VHS"]
+    assert rankings["by_negative_share"]["order"] == ["VHS", "GHOST"]
+    assert rankings["by_bug_share"]["order"] == ["VHS", "GHOST"]
+    assert rankings["by_mentions"]["order"] == ["VHS", "GHOST"]
+
+
+def test_rankings_by_count_can_differ_from_rankings_by_share():
+    # "Più segnalazioni di bug" asks for a count: 30 out of 100 beats 6 out of 10.
+    opinions = (
+        [opinion("VHS", bug=True)] * 30 + [opinion("VHS")] * 70
+        + [opinion("GHOST", bug=True)] * 6 + [opinion("GHOST")] * 4
+    )
+
+    rankings = effects_report(opinions, EFFECTS, min_mentions=5)["rankings"]
+
+    assert rankings["by_bug_share"]["order"] == ["GHOST", "VHS"]
+    assert rankings["by_bug_reports"]["order"] == ["VHS", "GHOST"]
+
+
+def test_a_leader_is_clear_only_when_the_ranges_do_not_overlap():
+    close = [opinion("VHS")] * 7 + [opinion("VHS", sentiment="negative")] * 3 + [opinion("GHOST")] * 6 + [
+        opinion("GHOST", sentiment="negative")
+    ] * 4
+    apart = [opinion("VHS")] * 95 + [opinion("VHS", sentiment="negative")] * 5 + [opinion("GHOST")] * 20 + [
+        opinion("GHOST", sentiment="negative")
+    ] * 80
+
+    assert effects_report(close, EFFECTS, min_mentions=5)["rankings"]["by_positive_share"]["leader_is_clear"] is False
+    assert effects_report(apart, EFFECTS, min_mentions=5)["rankings"]["by_positive_share"]["leader_is_clear"] is True
+
+
+def test_rankings_with_one_effect_have_no_clear_leader():
+    rankings = effects_report([opinion("VHS")] * 10, EFFECTS)["rankings"]
+
+    assert rankings["by_positive_share"] == {"order": ["VHS"], "leader_is_clear": False}

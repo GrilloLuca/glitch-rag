@@ -49,9 +49,45 @@ def _row(stats: EffectStats) -> dict:
         "bug_reports": stats.bug_reports,
         "feature_requests": stats.feature_requests,
         "positive_share": _share(stats.positive, stats.mentions),
+        "negative_share": _share(stats.negative, stats.mentions),
         "bug_share": _share(stats.bug_reports, stats.mentions),
         "request_share": _share(stats.feature_requests, stats.mentions),
     }
+
+
+RANKED_SHARES = {
+    "by_positive_share": "positive_share",
+    "by_negative_share": "negative_share",
+    "by_bug_share": "bug_share",
+    "by_request_share": "request_share",
+}
+
+
+def _ranking(rows: list[dict], share: str) -> dict:
+    """Effects by one share, highest first; clear only if the leader's range is above the runner-up's."""
+    ordered = sorted(rows, key=lambda row: (-row[share]["percent"], -row["mentions"], row["effect"]))
+    clear = len(ordered) > 1 and ordered[0][share]["range_95_percent"][0] > ordered[1][share]["range_95_percent"][1]
+    return {"order": [row["effect"] for row in ordered], "leader_is_clear": clear}
+
+
+RANKED_COUNTS = {
+    "by_mentions": "mentions",
+    "by_negative": "negative",
+    "by_bug_reports": "bug_reports",
+    "by_feature_requests": "feature_requests",
+}
+
+
+def _rankings(rows: list[dict]) -> dict:
+    """Computed here so the model never sorts: a small model ranked by mentions instead of share.
+
+    Shares answer "which is liked most"; counts answer "which has the most bug reports".
+    """
+    rankings = {name: _ranking(rows, share) for name, share in RANKED_SHARES.items()}
+    for name, count in RANKED_COUNTS.items():
+        ordered = sorted(rows, key=lambda row: (-row[count], row["effect"]))
+        rankings[name] = {"order": [row["effect"] for row in ordered]}
+    return rankings
 
 
 def effects_report(
@@ -62,9 +98,11 @@ def effects_report(
     Shares come with a 95% range, so a small sample cannot pass for a clear winner.
     """
     stats = effect_stats(opinions, effects)
+    rows = [_row(s) for s in stats if s.mentions >= min_mentions]
     return {
         "min_mentions": min_mentions,
-        "effects": [_row(s) for s in stats if s.mentions >= min_mentions],
+        "effects": rows,
+        "rankings": _rankings(rows),
         "too_few_mentions": [s.effect for s in stats if 0 < s.mentions < min_mentions],
         "never_mentioned": [s.effect for s in stats if s.mentions == 0],
         "mentions_about_an_effect": sum(s.mentions for s in stats),

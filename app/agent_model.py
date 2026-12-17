@@ -23,6 +23,11 @@ from app.config import Settings
 
 RAW_TOOL_CALLS = "raw_tool_calls"
 
+# Gemini 3 checks the thought signature of every function call it reads back. A call
+# written by code has none; Google documents this value as the way to skip the check.
+# Ollama ignores the field.
+GEMINI_SKIP_SIGNATURE = "skip_thought_signature_validator"
+
 
 def to_openai(message: AnyMessage) -> dict:
     if isinstance(message, SystemMessage):
@@ -64,6 +69,22 @@ def from_openai(message: Any) -> AIMessage:
         content=message.content or "",
         tool_calls=tool_calls,
         additional_kwargs={RAW_TOOL_CALLS: raw_calls} if raw_calls else {},
+    )
+
+
+def injected_tool_call(name: str, args: dict, call_id: str, **metadata: Any) -> AIMessage:
+    """A tool call made by code instead of the model, in the shape from_openai returns."""
+    raw = {
+        "id": call_id,
+        "type": "function",
+        "function": {"name": name, "arguments": json.dumps(args)},
+        "extra_content": {"google": {"thought_signature": GEMINI_SKIP_SIGNATURE}},
+    }
+    return AIMessage(
+        content="",
+        tool_calls=[{"name": name, "args": args, "id": call_id, "type": "tool_call"}],
+        additional_kwargs={RAW_TOOL_CALLS: [raw]},
+        response_metadata=metadata,
     )
 
 

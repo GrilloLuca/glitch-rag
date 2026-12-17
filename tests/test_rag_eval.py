@@ -86,6 +86,6 @@ def test_the_questions_file_declares_tools_for_every_question():
 
     questions = [RagQuestion.model_validate_json(line) for line in Path("evals/rag_questions.jsonl").read_text().splitlines()]
 
-    assert len(questions) == 29
+    assert len(questions) == 30
     assert all(q.tools_required for q in questions)
     assert {q.id for q in questions if q.category == "aggregate"} >= {"agg-most-liked", "agg-most-bugs"}

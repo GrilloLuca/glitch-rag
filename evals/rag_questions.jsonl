@@ -27,3 +27,4 @@
 {"id": "agg-requests", "question": "Per quale effetto gli utenti chiedono più modifiche?", "category": "aggregate", "must_include": [["VHS"]], "tools_required": ["effects_report"], "tools_forbidden": []}
 {"id": "agg-complaints-en", "question": "Which effect do users complain about the most?", "category": "aggregate", "must_include": [["VHS", "GIF"]], "tools_required": ["effects_report"], "tools_forbidden": []}
 {"id": "agg-vhs-mixed", "question": "Il VHS piace agli utenti? Fammi anche qualche esempio di cosa ne dicono.", "category": "aggregate", "must_include": [["39", "41"]], "tools_required": ["effects_report", "search_sources"], "tools_forbidden": []}
+{"id": "agg-two-step-bugs", "question": "Che problemi segnalano gli utenti sull'effetto più apprezzato?", "category": "aggregate", "must_include": [["ANAGLYPH", "3d"]], "tools_required": ["effects_report", "search_sources"], "tools_forbidden": []}

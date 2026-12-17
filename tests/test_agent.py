@@ -3,7 +3,14 @@ import json
 
 from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
 
-from app.agent import MAX_TOOL_ROUNDS, TOOLS, AgentDeps, build_agent_graph, run_agent
+from app.agent import (
+    MAX_TOOL_ROUNDS,
+    TOOLS,
+    AgentDeps,
+    build_agent_graph,
+    format_trace,
+    run_agent,
+)
 from tests.conftest import FakeLLM
 from tests.test_rag import DOCS, REVIEWS, FakeSearch
 
@@ -112,7 +119,7 @@ def test_tool_errors_go_back_to_the_model_as_text():
 
 
 def test_system_prompt_comes_first_with_the_app_description():
-    _, model = ask([AIMessage("Risposta diretta.")])
+    _, model = ask([AIMessage("", tool_calls=[call("effects_report")]), AIMessage("Risposta.")])
 
     first = model.calls[0][1][0]
     assert isinstance(first, SystemMessage)
@@ -123,7 +130,7 @@ def test_system_prompt_comes_first_with_the_app_description():
 def test_agent_prompt_keeps_the_rag_faithfulness_rules():
     from app.rag import RAG_RULES
 
-    _, model = ask([AIMessage("Risposta diretta.")])
+    _, model = ask([AIMessage("", tool_calls=[call("effects_report")]), AIMessage("Risposta.")])
 
     assert RAG_RULES in model.calls[0][1][0].content
 
@@ -176,3 +183,55 @@ def test_tool_names_written_as_citations_are_removed():
     )
 
     assert answer.answer == "VHS: 39% positive."
+
+
+def test_an_answer_without_tools_in_the_first_round_becomes_a_search():
+    llm = RecordingLLM()
+    model = FakeChatModel([AIMessage("Le fonti non ne parlano."), AIMessage("Alcuni utenti segnalano blocchi [aaaaaaaaaaaa].")])
+    deps = AgentDeps(llm=llm, search=FakeSearch(REVIEWS), docs_search=FakeSearch(DOCS), effects_report=REPORT)
+
+    answer = asyncio.run(run_agent(build_agent_graph(model, deps, "app"), "L'app si blocca quando salvo?", "fake"))
+
+    assert answer.tools_used == ["search_sources"]
+    assert llm.queries == ["L'app si blocca quando salvo?"]
+    assert [c.id for c in answer.citations] == ["aaaaaaaaaaaa"]
+    # The discarded answer never reaches the model again; the search results do.
+    second_call = model.calls[1][1]
+    assert all(m.content != "Le fonti non ne parlano." for m in second_call)
+    assert isinstance(second_call[-1], ToolMessage)
+
+
+def test_after_another_tool_the_first_search_uses_the_model_query():
+    llm = RecordingLLM()
+    model = FakeChatModel(
+        [
+            AIMessage("", tool_calls=[call("effects_report", call_id="a")]),
+            AIMessage("", tool_calls=[call("search_sources", {"query": "bug ANAGLYPH"}, "b")]),
+            AIMessage("Risposta."),
+        ]
+    )
+    deps = AgentDeps(llm=llm, search=FakeSearch(REVIEWS), docs_search=None, effects_report=REPORT)
+
+    asyncio.run(run_agent(build_agent_graph(model, deps, "app"), "Che bug ha l'effetto più apprezzato?", "fake"))
+
+    assert llm.queries == ["bug ANAGLYPH"]
+
+
+def test_the_trace_shows_each_step_and_the_query_actually_searched():
+    model = FakeChatModel(
+        [
+            AIMessage("Non lo so."),
+            AIMessage("", tool_calls=[call("effects_report", call_id="b")]),
+            AIMessage("Risposta finale."),
+        ]
+    )
+    deps = AgentDeps(llm=FakeLLM(), search=FakeSearch(REVIEWS), docs_search=None, effects_report=REPORT)
+    messages = []
+
+    asyncio.run(run_agent(build_agent_graph(model, deps, "app"), "VHS è buono?", "fake", trace=messages))
+    trace = format_trace(messages)
+
+    assert "forced" in trace and "Non lo so." in trace
+    assert "search_sources" in trace and "query: 'VHS è buono?'" in trace
+    assert "effects_report" in trace
+    assert trace.rstrip().endswith("Risposta finale.")

@@ -48,7 +48,7 @@ def test_agent_rejects_a_too_short_question(fake_llm):
 
 def test_agent_and_ask_share_the_public_limits(fake_llm):
     settings = Settings(llm_api_key="x", public_mode=True, ask_limit_per_minute=2, _env_file=None)
-    use_agent([AIMessage("Risposta.")], settings)
+    use_agent([AIMessage("", tool_calls=[call("effects_report")]), AIMessage("Risposta.")], settings)
     app.state.rate_limiter = RateLimiter(2, 50, 500)
     headers = {"X-Forwarded-For": "1.1.1.1"}
     try:

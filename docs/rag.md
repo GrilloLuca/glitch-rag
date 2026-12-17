@@ -769,3 +769,73 @@ query.
    client.
 2. A fresh set of point questions, written without looking at these answers, before
    comparing the agent with `/ask` again.
+
+# Run 10 – Guards for small models (2026-12-16)
+
+Four changes to the agent, from the architecture audit and from a local run where
+`qwen2.5:7b` answered "the sources do not cover it" without calling any tool:
+
+1. **No answer before a tool.** A first reply without tool calls is dropped and the
+   question is searched in code; the model answers from what it finds. The injected call
+   carries Gemini's documented `skip_thought_signature_validator`, which Ollama ignores.
+2. **Rankings computed in code.** `effects_report` now returns, for each share, the
+   effects in order and whether the leader's 95% range is above the runner-up's
+   (`leader_is_clear`), plus orders by count. Counts and shares disagree on real data: the
+   highest bug share is GIF, the most bug reports are VHS. The prompt says which kind of
+   ranking answers which kind of question, and to describe rankings in words, not field names.
+3. **The verbatim first search only in the first round.** After `effects_report` the
+   model's own query stands ("ANAGLYPH problemi recensioni"); v3 replaced it with the
+   question and lost the effect name.
+4. **`agent_ask --trace`** prints each step and the query actually searched.
+
+The question set grows to 30 with a two-step question: "which problems do users report on
+the most liked effect?" (`effects_report`, then `search_sources`).
+
+## Results
+
+| | Gemini, Run 9 (v3) | Gemini, now | qwen2.5:7b, before | qwen2.5:7b, now |
+|---|---|---|---|---|
+| Tool choice, 23 point questions | 23/23 | 23/23 | 0/23 | 22/23 |
+| Tool choice, aggregate questions | 6/6 | 7/7 | 5/7 | 4/7 |
+| Facts, point questions | 22/27 | 24/27 | 0/27 | 24/27 |
+| Facts, aggregate questions | 6/6 | 7/7 | 5/7 | 4/7 |
+| Documentation hit | 12/12 | 12/12 | 0/12 | 12/12 |
+| Answered with citations (point) | – | 18/18 | 1/18 | 9/18 |
+| Correct declines | 5/5 | 5/5 | 5/5 | 3/5 |
+| Invented citations | 0 | 0 | 13 | 0 |
+| Seconds per question (point) | 1.8 | 1.5 | 40 | 179 |
+
+The qwen runs ran on a MacBook Air; "before" is the same 30 questions with the code in
+`app/` set back to Run 9 (`git stash push app/`).
+
+## Findings
+
+- **Gemini: no regression.** Same scores within one run's noise; the two-step question
+  works (effect from the figures, then a search for its problems).
+- **qwen: the guard turns a model that never searched into one that does.** Before, it
+  answered 22 of 23 point questions from memory, with 13 invented citations and no expected
+  fact; its 5/5 declines were declines of everything. Now it searches every time: 24/27
+  facts, the expected document retrieved 12/12, no invented citation.
+- **qwen still cites half as often** (9/18) and writes ids in other forms
+  (`(id: a916060ae30a)`). It declines 3/5: it states "there is no web version" as a fact,
+  the mistake Gemini made before `RAG_RULES`.
+- **qwen ignores `effects_report` when the guard has already searched.** On "which effect
+  is liked most?" it answered without tools, the guard searched, and it never asked for the
+  figures. On the two-step question it went straight to search and named Zalgo, in both
+  runs. A 7B model needs a code router for aggregate questions, not a better prompt.
+- **"Which effects do users like least?" has two defensible answers.** Lowest positive
+  share is GHOST (the expected fact), highest negative share is WARP (70%, range 40–89,
+  few mentions). Gemini lists every effect by negative share, GHOST fourth, and passes; qwen
+  names only WARP and GIF and fails the check. The
+  expected fact stays as it is: changing it after reading the answers would fit the set to
+  the model.
+- **The second step depends on the model's query.** One Gemini run found the review on
+  image quality loss after the 3D effect, the next did not and said the reviews give no
+  details. Filtering the search to reviews that name the effect would make it reliable.
+- **Cost:** qwen takes 3 minutes per point question on a laptop now that it reads sources;
+  local runs are for checking robustness, not for serving.
+
+## Next
+
+1. Metadata filtering: `search_sources` with an `effect`, searching only reviews that name it.
+2. A fresh set of point questions, written without looking at these answers.
